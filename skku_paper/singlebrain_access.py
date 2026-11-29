@@ -38,7 +38,7 @@ def inventory(record_id,raw):
 def download(record_id,f):
     from urllib.parse import quote
     if f["bytes"]>MAX_FILE: raise ValueError("file above cap")
-    data=get(f"{BASE}/records/{record_id}/files/{quote(f['name'],safe='')}?download=1",MAX_FILE)
+    data=get(f"{BASE}/api/records/{record_id}/files/{quote(f['name'],safe='/')}/content",MAX_FILE)
     if len(data)!=f["bytes"] or hashlib.md5(data).hexdigest()!=f["md5"]: raise ValueError("file size or MD5 mismatch")
     return data
 def sample_header(data,name):
