@@ -1,0 +1,28 @@
+name: SKKU endothelial target screen
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/endothelial_targets.py'
+      - 'skku_paper/test_endothelial_targets.py'
+      - '.github/workflows/skku-endothelial-targets.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -v
+      - run: python skku_paper/endothelial_targets.py endothelial-screen
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: endothelial-target-screen
+          path: endothelial-screen/
+          retention-days: 14
+          if-no-files-found: warn
