@@ -24,7 +24,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api repos/kimtk94/Paper_AI_Assistant/actions/artifacts/15321899535/zip > seven.zip
-      - run: python skku_paper/gigastroke_match.py seven.zip gwas-audit
+      - name: Verify runner trust store and query indexed GWAS
+        env:
+          CURL_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
+          SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+        run: |
+          test -s "$CURL_CA_BUNDLE" || exit 1
+          python skku_paper/gigastroke_match.py seven.zip gwas-audit
       - uses: actions/upload-artifact@v4
         if: always()
         with:
