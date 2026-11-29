@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "checked_date": "2026-11-30",
+  "scope": "Staging literature triage; no production promotion or original result reproduction",
+  "catalog_snapshot": {
+    "date": "2026-09-09",
+    "all_outputs": 147,
+    "outputs_2020_onward": 93,
+    "coverage": "Existing working catalog, not official exhaustive bibliography",
+    "year_counts": {
+      "2020": 3,
+      "2021": 17,
+      "2022": 20,
+      "2023": 14,
+      "2024": 9,
+      "2025": 14,
+      "2026": 16
+    }
+  },
+  "researcher": {
+    "name": "Hong-Hee Won",
+    "institution_profile": "https://pure.skku.edu/en/persons/hong-hee-won/",
+    "status": "INSTITUTIONAL_PROFILE_MATCH"
+  },
+  "papers": [
+    {
+      "key": "singlebrain",
+      "year": 2026,
+      "title": "A meta-analysis of single-nucleus expression quantitative trait loci linking genetic risk to brain disorders",
+      "doi": "10.1038/s41588-026-02541-x",
+      "pmid": "41857317",
+      "review_status": "ABSTRACT_REVIEWED",
+      "sources": [
+        "https://www.nature.com/articles/s41588-026-02541-x",
+        "https://pubmed.ncbi.nlm.nih.gov/41857317/"
+      ],
+      "methods": [
+        "sn-eQTL meta-analysis",
+        "colocalization",
+        "Mendelian randomization"
+      ],
+      "reported_sample": {
+        "donors": 983,
+        "nuclei_approx": 5800000,
+        "ancestry": "EUR",
+        "cohorts": 4
+      },
+      "relations": [
+        {
+          "type": "PREPRINT",
+          "doi": "10.1101/2025.03.06.25323424",
+          "pmid": "40093234"
+        },
+        {
+          "type": "PUBLISHER_CORRECTION",
+          "doi": "10.1038/s41588-026-02581-3",
+          "date": "2026-04-07"
+        }
+      ],
+      "resources": [
+        {
+          "doi": "10.5281/zenodo.14908182",
+          "kind": "cis-eQTL summary statistics",
+          "status": "PUBLISHER_LISTED_ACCESS_NOT_VERIFIED"
+        },
+        {
+          "doi": "10.5281/zenodo.18332620",
+          "kind": "mmQTL pipeline publication_v2.0",
+          "status": "REPOSITORY_METADATA_VERIFIED"
+        },
+        {
+          "doi": "10.5281/zenodo.18320789",
+          "kind": "downstream QTL analysis code",
+          "status": "PUBLISHER_LISTED_ACCESS_NOT_VERIFIED"
+        }
+      ],
+      "limitations": [
+        "Publisher full text restricted; final methods not fully reviewed",
+        "EUR eQTL effects do not constitute EAS replication",
+        "Correction content not independently inspected"
+      ],
+      "score": null
+    },
+    {
+      "key": "glaucoma_tlcpd",
+      "year": 2026,
+      "title": "Genetic Architecture of Trans-Laminar Cribrosa Pressure Difference and Primary Open-Angle Glaucoma",
+      "doi": null,
+      "pmid": "42017308",
+      "pmcid": "PMC13107994",
+      "review_status": "ABSTRACT_REVIEWED",
+      "sources": [
+        "https://pure.skku.edu/en/publications/genetic-architecture-of-trans-laminar-cribrosa-pressure-differenc/",
+        "https://pubmed.ncbi.nlm.nih.gov/42017308/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13107994/",
+        "https://www.broadinstitute.org/publications/broad1376461"
+      ],
+      "methods": [
+        "GWAS",
+        "PRS",
+        "colocalization"
+      ],
+      "reported_sample": {
+        "ukb_eur": 82147
+      },
+      "resources": [
+        {
+          "name": "UK Biobank project 96390",
+          "kind": "individual-level biobank",
+          "status": "APPLICATION_REQUIRED"
+        }
+      ],
+      "limitations": [
+        "Full-text direct retrieval blocked by browser challenge",
+        "Genetic pressure phenotype does not validate dexamethasone response in trabecular meshwork"
+      ],
+      "score": null
+    },
+    {
+      "key": "dyslipidemia_targets",
+      "year": 2023,
+      "title": "Prioritization of therapeutic targets for dyslipidemia using integrative multi-omics and multi-trait analysis",
+      "doi": null,
+      "pmid": "37582372",
+      "pmcid": "PMC10518515",
+      "review_status": "ABSTRACT_REVIEWED",
+      "sources": [
+        "https://pure.skku.edu/en/publications/prioritization-of-therapeutic-targets-for-dyslipidemia-using-inte/",
+        "https://pubmed.ncbi.nlm.nih.gov/37582372/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10518515/"
+      ],
+      "methods": [
+        "multi-trait analysis",
+        "multi-omics MR",
+        "network connectivity",
+        "target evidence scoring"
+      ],
+      "reported_results": {
+        "prioritized_targets": 30,
+        "approved_or_under_investigation": 6
+      },
+      "resources": [],
+      "limitations": [
+        "Full-text direct retrieval blocked by browser challenge",
+        "Reported target enrichment is not independent clinical efficacy evidence"
+      ],
+      "score": null
+    }
+  ],
+  "novelty_screen": {
+    "status": "PRELIMINARY_NOT_EXHAUSTIVE",
+    "stroke_comparators": [
+      {
+        "pmid": "38744227",
+        "overlap": "stroke subtype GWAS and cell-specific eQTL colocalization"
+      },
+      {
+        "pmid": "40777745",
+        "overlap": "stroke eQTL/pQTL MR, colocalization and single-cell context"
+      },
+      {
+        "pmid": "42003665",
+        "overlap": "brain cell-specific and bulk eQTL MR for stroke subtypes"
+      },
+      {
+        "pmid": "42911303",
+        "overlap": "cis-pQTL MR, deCODE replication, vascular atlas and safety screening"
+      }
+    ],
+    "candidate": "Test ancestry-dependent consistency of pre-specified stroke target evidence using ancestry-matched GWAS/QTL/LD, independent replication and explicit heterogeneity tests; EUR-only brain cell evidence is contextual.",
+    "candidate_status": "HOLD_GLOBAL_NOVELTY_AND_DATA_FEASIBILITY",
+    "approved_research_ideas": 0
+  },
+  "production_promoted": false,
+  "fulltext_reviewed_count": 0,
+  "score_policy": "No final score before full-text review. Missing identifiers remain null."
+}
