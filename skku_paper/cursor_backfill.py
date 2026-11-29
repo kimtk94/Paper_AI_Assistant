@@ -15,7 +15,7 @@ def digest(obj):
 def connect(path, start, end, size):
     if not 1 <= size <= 100 or not dt.date(2020,1,1) <= dt.date.fromisoformat(start) <= dt.date.fromisoformat(end):
         raise ValueError("Invalid scope")
-    config={"institution":ID,"start":start,"end":end,"page_size":size,"sort":"publication_date:asc,id:asc","schema":1}
+    config={"institution":ID,"start":start,"end":end,"page_size":size,"sort":"publication_date:asc","schema":1}
     db=sqlite3.connect(path,timeout=30)
     db.execute("PRAGMA synchronous=FULL")
     db.executescript("""
