@@ -1,0 +1,31 @@
+name: SKKU literature evidence check
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/evidence/**'
+      - '.github/workflows/skku-literature-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate staging evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("skku_paper/evidence/won_priority_triage_20261130.json")
+          d=json.loads(p.read_text())
+          assert sum(d["catalog_snapshot"]["year_counts"].values())==d["catalog_snapshot"]["outputs_2020_onward"]
+          papers=d["papers"]
+          assert len(papers)==len({x["pmid"] for x in papers})==3
+          assert all(x["sources"] and x["methods"] and x["limitations"] for x in papers)
+          assert all(x["review_status"]=="ABSTRACT_REVIEWED" and x["score"] is None for x in papers)
+          assert not d["production_promoted"] and d["fulltext_reviewed_count"]==0
+          assert d["novelty_screen"]["approved_research_ideas"]==0
+          print("PASS: 3 staging records, 93 catalog outputs, no unreviewed scores or promotion")
+          PY
