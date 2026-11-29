@@ -30,7 +30,7 @@ def inventory(record_id,raw):
     entries=[]
     for f in d.get("files",[]):
         k=f["key"]; size=f["size"]; checksum=f["checksum"]
-        if not isinstance(size,int) or size<0 or not re.fullmatch(r"md5:[0-9a-f]{32}",checksum) or "/" in k or "\\" in k:
+        if not isinstance(size,int) or size<0 or not re.fullmatch(r"md5:[0-9a-f]{32}",checksum) or ("\\" in k) or ("/" in k and k != CODE_FILES.get(record_id, (None, None))[0]):
             raise ValueError("invalid file metadata")
         entries.append({"name":k,"bytes":size,"md5":checksum[4:]})
     if not entries or len({x["name"] for x in entries})!=len(entries): raise ValueError("empty or duplicate file inventory")
