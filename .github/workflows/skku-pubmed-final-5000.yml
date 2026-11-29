@@ -1,0 +1,57 @@
+name: SKKU PubMed scaleout final 5000
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/skku-pubmed-final-5000.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p 'test_pubmed_scaleout.py' -v
+      - name: Download pinned sources and checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323758009/zip" > staging.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323843020/zip" > resume.zip
+      - name: Restore checkpoint and collect last 960 records
+        run: |
+          python skku_paper/pubmed_scaleout.py --membership membership.zip --staging staging.zip --out scaleout --max-batches 39 --resume resume.zip --resume-sha 928696a73550cc30d64c847e1dfb3f605c2c1085477abc282ef21510af6ffb6c &&
+          python -c 'import json; r=json.load(open("scaleout/report.json")); assert r["status"]=="SCALEOUT_COMPLETE_STAGING" and r["restored"] and r["previously_committed"]==3500 and r["newly_committed"]==960 and r["committed"]==4460 and r["cumulative_pubmed_fetched"]==5000 and r["remaining"]==0 and r["api_batches"]==39 and r["raw_batches"]==179'
+      - name: Offline final checkpoint verification
+        env:
+          PYTHONPATH: skku_paper
+        run: |
+          python - <<'PY'
+          import json, sqlite3, hashlib
+          from pathlib import Path
+          from pubmed_scaleout import inputs, make_plan
+          from pubmed_backfill import audit, summarize, dump
+          rows, excluded, old_dois = inputs("membership.zip", "staging.zip")
+          plan = make_plan(rows, excluded)
+          report = json.loads(Path("scaleout/report.json").read_text())
+          with sqlite3.connect(Path("scaleout/checkpoint.sqlite").resolve().as_uri()+"?mode=ro&immutable=1", uri=True) as db:
+              assert audit(db, plan, rows) == 4460
+              raw = "".join(dump(r)+"\n" for r in summarize(db, old_dois)).encode()
+              assert raw == Path("scaleout/publications.jsonl").read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == report["jsonl_sha256"]
+              assert len(plan) == len(set(plan)) and not set(plan) & excluded
+          print("OFFLINE_REPLAY_PASS: 4460 records, 179 raw batches, zero additional API calls")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-scaleout-final-5000
+          path: scaleout/
+          retention-days: 14
+          if-no-files-found: warn
