@@ -1,0 +1,38 @@
+name: SKKU PubMed scaleout
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/pubmed_scaleout.py'
+      - 'skku_paper/test_pubmed_scaleout.py'
+      - '.github/workflows/skku-pubmed-scaleout.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  scaleout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_scaleout.py -v
+      - name: Fetch pinned sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323758009/zip" > staging.zip
+      - name: Initial checkpoint
+        run: |
+          python skku_paper/pubmed_scaleout.py --membership membership.zip --staging staging.zip --out scaleout --max-batches 20 &&
+          python -c 'import json; r=json.load(open("scaleout/report.json")); assert r["status"]=="CHECKPOINT_PARTIAL" and r["committed"]==500 and r["api_batches"]==20 and not r["restored"]'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-scaleout
+          path: scaleout/
+          retention-days: 14
+          if-no-files-found: warn
