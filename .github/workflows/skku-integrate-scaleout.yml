@@ -1,0 +1,36 @@
+name: SKKU integrate PubMed scaleout 5000
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/integrate_pubmed_scaleout.py'
+      - 'skku_paper/integrate_pubmed_backfill.py'
+      - '.github/workflows/skku-integrate-scaleout.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p 'test_integrate_pubmed_backfill.py' -v
+      - name: Download pinned inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323758009/zip" > staging.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324472840/zip" > scaleout.zip
+      - run: python skku_paper/integrate_pubmed_scaleout.py --membership membership.zip --staging staging.zip --scaleout scaleout.zip --out expanded
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-staging-5004
+          path: expanded/
+          retention-days: 14
+          if-no-files-found: warn

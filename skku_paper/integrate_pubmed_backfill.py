@@ -39,21 +39,21 @@ def load_backfill(path,rows,excluded,old_dois,tmp):
     finally: db.close()
     return replay
 
-def insert(db,r):
+def insert(db,r,batch_id=BATCH,artifact_id=ARTIFACT):
     require(r["backfill_status"]=="STAGED_SOURCE_METADATA" and r["record_status"]=="METADATA_ONLY" and not r["production_promoted"] and not r["independently_verified"],"unsafe record")
     p="PMID:"+r["pmid"]
     pmcids={x["value"] for x in r["identifiers"] if x["type"]=="pmc" and x["value"]}
     require(len(pmcids)<=1,"conflicting PMCID")
     abstract="\n".join((x["label"]+": " if x["label"] else "")+(x["text"] or "") for x in r["abstract_sections"]) or None
     db.execute("""INSERT INTO publications(paper_id,doi,pmid,pmcid,title,journal,work_type,abstract,affiliation_status,review_status,source,batch_id,raw_json,promotion)
-        VALUES(?,?,?,?,?,?,?,?,?,'METADATA_ONLY','PubMed',?,?,0)""",(p,r["doi"],r["pmid"],next(iter(pmcids),None),r["title"],r["journal"],dump(r["publication_types"]),abstract,r["affiliation_status"],BATCH,dump(r)))
-    db.execute("INSERT INTO pubmed_source_details VALUES(?,?,?,?,?,?,?,?,?,?)",(p,r["pmid"],r["canonical_year"],r["canonical_year_basis"],dump(r["publication_dates"]),dump(r["search_years"]),r["doi_status"],r["affiliation_status"],ARTIFACT,sha(dump(r).encode())))
+        VALUES(?,?,?,?,?,?,?,?,?,'METADATA_ONLY','PubMed',?,?,0)""",(p,r["doi"],r["pmid"],next(iter(pmcids),None),r["title"],r["journal"],dump(r["publication_types"]),abstract,r["affiliation_status"],batch_id,dump(r)))
+    db.execute("INSERT INTO pubmed_source_details VALUES(?,?,?,?,?,?,?,?,?,?)",(p,r["pmid"],r["canonical_year"],r["canonical_year_basis"],dump(r["publication_dates"]),dump(r["search_years"]),r["doi_status"],r["affiliation_status"],artifact_id,sha(dump(r).encode())))
     for i,a in enumerate(r["authors"],1):
         require(i==a["position"],"author ordinal")
         name=a["collective_name"] or " ".join(x for x in (a["fore_name"],a["last_name"]) if x) or None
         db.execute("INSERT INTO authorships VALUES(?,?,?,?,?,?,?,?,?)",(p,i,None,name,None,None,None,dump(a["affiliations"]),dump(a)))
         db.execute("INSERT INTO pubmed_author_evidence VALUES(?,?,?,?)",(p,i,dump(a["identifiers"]),int(a["skku_explicit_phrase"])))
-    db.execute("INSERT INTO quality_control VALUES(?,?,?,?,?,?,?)",(p,"PubMed_checkpoint_replay","SOURCE_REPLAY_VERIFIED",None,None,BATCH,dump({"pmid":r["pmid"],"artifact_id":ARTIFACT,"independent_external":False})))
+    db.execute("INSERT INTO quality_control VALUES(?,?,?,?,?,?,?)",(p,"PubMed_checkpoint_replay","SOURCE_REPLAY_VERIFIED",None,None,batch_id,dump({"pmid":r["pmid"],"artifact_id":artifact_id,"independent_external":False})))
 
 def disposition(db,r):
     if r["backfill_status"]=="STAGED_SOURCE_METADATA": insert(db,r)
