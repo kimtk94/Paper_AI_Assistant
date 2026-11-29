@@ -1,0 +1,48 @@
+name: SKKU PubMed checkpoint backfill
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/pubmed_backfill.py'
+      - 'skku_paper/test_pubmed_backfill.py'
+      - '.github/workflows/skku-pubmed-backfill.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_backfill.py -v
+      - name: Download immutable inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323631283/zip" > staging.zip
+      - name: First 250 records
+        run: |
+          python skku_paper/pubmed_backfill.py --membership membership.zip --staging staging.zip --out backfill --max-batches 10 &&
+          python -c 'import json; r=json.load(open("backfill/report.json")); assert r["status"]=="CHECKPOINT_PARTIAL" and r["committed"]==250 and r["api_batches"]==10' &&
+          cp backfill/report.json backfill/phase1.json
+      - name: Resume remaining 250 records
+        run: |
+          python skku_paper/pubmed_backfill.py --membership membership.zip --staging staging.zip --out backfill --max-batches 10 &&
+          python -c 'import json; r=json.load(open("backfill/report.json")); assert r["status"]=="BACKFILL_COMPLETE_STAGING" and r["previously_committed"]==250 and r["committed"]==500 and r["api_batches"]==10' &&
+          cp backfill/report.json backfill/phase2.json
+      - name: Offline replay without additional API calls
+        run: |
+          python skku_paper/pubmed_backfill.py --membership membership.zip --staging staging.zip --out backfill --max-batches 0 &&
+          python -c 'import json; a=json.load(open("backfill/phase2.json")); b=json.load(open("backfill/report.json")); assert b["status"]=="BACKFILL_COMPLETE_STAGING" and b["committed"]==500 and b["api_batches"]==0 and b["jsonl_sha256"]==a["jsonl_sha256"]'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-backfill-500
+          path: backfill/
+          retention-days: 14
+          if-no-files-found: warn
