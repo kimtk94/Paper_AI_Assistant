@@ -46,3 +46,15 @@ class CursorTests(unittest.TestCase):
         bad=work(1);bad["authorships"]=[]
         with self.assertRaises(ValueError): commit_page(self.db,self.cfg,"*",page([bad]))
         self.assertEqual(summary(self.db)["pages"],0)
+
+    def test_truncated_authors_staged_not_verified(self):
+        candidate=work(1); candidate["authorships"]=[]; candidate["is_authors_truncated"]=True
+        commit_page(self.db,self.cfg,"*",page([candidate,work(2)]))
+        self.assertEqual(summary(self.db)["affiliation_status_counts"],{"NOT_VERIFIED_TRUNCATED_AUTHORS":1,"OPENALEX_DIRECT_MATCH":1})
+        import json
+        payload=json.loads(self.db.execute("SELECT payload FROM publications WHERE paper_id=?",(candidate["id"],)).fetchone()[0])
+        self.assertFalse(payload["promotion"])
+    def test_truncation_false_does_not_override_affiliation_gate(self):
+        candidate=work(1); candidate["authorships"]=[]; candidate["is_authors_truncated"]=False
+        with self.assertRaises(ValueError): commit_page(self.db,self.cfg,"*",page([candidate]))
+        self.assertEqual(summary(self.db)["pages"],0)
