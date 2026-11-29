@@ -14,3 +14,9 @@ class AccessTests(unittest.TestCase):
         self.assertEqual(r["genome_build"],"NOT_VERIFIED")
     def test_malformed_rows(self):
         with self.assertRaises(ValueError): sample_header(b"a\tb\nx\n","top.tsv")
+    def test_nested_publisher_key(self):
+        k="RajLabMSSM/mmQTL-pipeline-publication_v2.0.zip"
+        d={"id":18332620,"files":[{"key":k,"size":10,"checksum":"md5:"+"a"*32}]}
+        self.assertEqual(inventory(18332620,json.dumps(d))["files"][0]["name"],k)
+        d["files"][0]["key"]="../bad.zip"
+        with self.assertRaises(ValueError): inventory(18332620,json.dumps(d))
