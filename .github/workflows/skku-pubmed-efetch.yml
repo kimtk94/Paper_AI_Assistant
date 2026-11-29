@@ -1,0 +1,33 @@
+name: SKKU PubMed EFetch pilot
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/pubmed_efetch_pilot.py'
+      - 'skku_paper/test_pubmed_efetch_pilot.py'
+      - '.github/workflows/skku-pubmed-efetch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_efetch_pilot.py -v
+      - name: Fetch pinned PMID membership artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/kimtk94/Paper_AI_Assistant/actions/artifacts/15323425452/zip > memberships.zip
+      - run: python skku_paper/pubmed_efetch_pilot.py --archive memberships.zip --out efetch-pilot
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pubmed-efetch-pilot
+          path: efetch-pilot/
+          if-no-files-found: warn
+          retention-days: 14
