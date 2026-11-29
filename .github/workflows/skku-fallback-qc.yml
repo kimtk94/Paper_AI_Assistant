@@ -1,0 +1,36 @@
+name: SKKU fallback QC
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/fallback_qc.py'
+      - 'skku_paper/test_fallback_qc.py'
+      - '.github/workflows/skku-fallback-qc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fallback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -v
+      - name: Download immutable baseline ZIP and verify digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/kimtk94/Paper_AI_Assistant/actions/artifacts/15317494714/zip > baseline.zip &&
+          echo 'd61b7329502605003907a3a96706334e119802e11f05664cc5fb6523d7af5f13  baseline.zip' | sha256sum -c - &&
+          unzip -q baseline.zip -d baseline
+      - run: python skku_paper/fallback_qc.py --baseline baseline --out fallback-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-fallback-qc
+          path: fallback-output/
+          retention-days: 14
+          if-no-files-found: warn
