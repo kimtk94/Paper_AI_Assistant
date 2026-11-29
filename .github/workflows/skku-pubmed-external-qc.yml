@@ -1,0 +1,35 @@
+name: SKKU PubMed external QC
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/pubmed_external_qc.py'
+      - 'skku_paper/test_pubmed_external_qc.py'
+      - '.github/workflows/skku-pubmed-external-qc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_external_qc.py -v
+      - name: Download pinned staging artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323316934/zip" > pubmed.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323193246/zip" > audit.zip
+      - run: python skku_paper/pubmed_external_qc.py --pilot pubmed.zip --audit audit.zip --out external-qc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pubmed-external-qc
+          path: external-qc/
+          retention-days: 14
+          if-no-files-found: warn
