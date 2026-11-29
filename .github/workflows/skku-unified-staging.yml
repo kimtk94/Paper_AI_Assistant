@@ -1,0 +1,36 @@
+name: SKKU unified staging catalog
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/build_unified_staging.py'
+      - 'skku_paper/test_unified_staging.py'
+      - '.github/workflows/skku-unified-staging.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_unified_staging.py -v
+      - name: Fetch immutable inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323316934/zip" > pilot.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15319609802/zip" > catalog.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323193246/zip" > audit.zip
+      - run: python skku_paper/build_unified_staging.py --pilot pilot.zip --catalog catalog.zip --audit audit.zip --out unified
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-unified-staging
+          path: unified/
+          retention-days: 14
+          if-no-files-found: warn
