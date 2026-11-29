@@ -12,7 +12,7 @@ import urllib.request
 import urllib.parse
 from pubmed_population_audit import BASE, query, parse
 
-CAP=10000
+CAP=9999  # live ESearch warns when retmax=10000; retain strict completeness checks
 
 def fetch(term, limit):
     params=dict(db="pubmed",retmode="json",retmax=limit,retstart=0,term=term,tool="skku_paper_audit")
