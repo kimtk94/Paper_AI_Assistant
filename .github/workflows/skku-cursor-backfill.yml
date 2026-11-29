@@ -1,0 +1,54 @@
+name: SKKU cursor checkpoint
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/cursor_backfill.py'
+      - 'skku_paper/test_cursor_backfill.py'
+      - '.github/workflows/skku-cursor-backfill.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -v
+      - name: Collect first page
+        run: python skku_paper/cursor_backfill.py --db checkpoint/staging.sqlite --start 2020-01-01 --end 2020-12-31 --size 10 --pages 1
+      - name: Capture first page digest and cursor
+        run: |
+          python - <<'PY'
+          import sqlite3,json
+          with sqlite3.connect("checkpoint/staging.sqlite") as db:
+              data={"page":db.execute("SELECT sha256 FROM pages WHERE page=1").fetchone()[0],"state":db.execute("SELECT cursor,done,pages FROM state").fetchone()}
+              assert data["state"][0] and data["state"][1:]==(0,1)
+          with open("checkpoint/before.json","w") as f: json.dump(data,f)
+          PY
+      - name: Resume in separate process
+        run: python skku_paper/cursor_backfill.py --db checkpoint/staging.sqlite --start 2020-01-01 --end 2020-12-31 --size 10 --pages 1
+      - name: Verify preserved first page and new page
+        run: |
+          python - <<'PY'
+          import sqlite3,json
+          from pathlib import Path
+          before=json.loads(Path("checkpoint/before.json").read_text())
+          with sqlite3.connect("checkpoint/staging.sqlite") as db:
+              assert db.execute("SELECT sha256 FROM pages WHERE page=1").fetchone()[0]==before["page"]
+              assert db.execute("SELECT input_cursor FROM pages WHERE page=2").fetchone()[0]==before["state"][0]
+              assert db.execute("SELECT count(*) FROM publications").fetchone()[0]==20
+              assert db.execute("SELECT count(*) FROM pages").fetchone()[0]==2
+              assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+          print("LIVE_RESUME_PASS: 2 pages, 20 unique works, original digest preserved")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-cursor-checkpoint
+          path: checkpoint/
+          retention-days: 14
+          if-no-files-found: warn
