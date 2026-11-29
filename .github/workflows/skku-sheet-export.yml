@@ -4,6 +4,8 @@ on:
     paths:
       - 'skku_paper/sheet_export.py'
       - 'skku_paper/test_sheet_export.py'
+      - 'skku_paper/audit_sheet_export.py'
+      - 'skku_paper/test_audit_sheet_export.py'
       - '.github/workflows/skku-sheet-export.yml'
   workflow_dispatch:
 permissions:
@@ -28,9 +30,12 @@ jobs:
           gh api repos/kimtk94/Paper_AI_Assistant/actions/artifacts/15319836964/zip > cursor.zip &&
           python skku_paper/build_catalog.py --pilot pilot.zip --fallback fallback.zip --cursor cursor.zip --out catalog-output/catalog.sqlite
       - run: python skku_paper/sheet_export.py --db catalog-output/catalog.sqlite --out sheet-export
+      - run: python skku_paper/audit_sheet_export.py --db catalog-output/catalog.sqlite --export sheet-export --report export-audit.json
       - uses: actions/upload-artifact@v4
         with:
           name: skku-sheet-export
-          path: sheet-export/
+          path: |
+            sheet-export/
+            export-audit.json
           retention-days: 14
           if-no-files-found: error
