@@ -6,8 +6,18 @@ on:
       - 'skku_paper/test_cursor_backfill.py'
       - '.github/workflows/skku-cursor-backfill.yml'
   workflow_dispatch:
+    inputs:
+      checkpoint_artifact_id:
+        description: 'Existing checkpoint artifact ID (optional)'
+        required: false
+        type: string
+      checkpoint_sha256:
+        description: 'Expected ZIP SHA-256 (required when restoring)'
+        required: false
+        type: string
 permissions:
   contents: read
+  actions: read
 jobs:
   resume:
     runs-on: ubuntu-latest
@@ -18,7 +28,25 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s skku_paper -v
+      - name: Restore prior checkpoint (manual only)
+        if: github.event_name == 'workflow_dispatch' && inputs.checkpoint_artifact_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ inputs.checkpoint_artifact_id }}
+          EXPECTED_SHA: ${{ inputs.checkpoint_sha256 }}
+        run: |
+          python - <<'PY'
+          import os,re
+          assert re.fullmatch(r'[0-9]+',os.environ['ARTIFACT_ID'])
+          assert re.fullmatch(r'[a-f0-9]{64}',os.environ['EXPECTED_SHA'])
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > restore.zip &&
+          echo "$EXPECTED_SHA  restore.zip" | sha256sum -c - &&
+          mkdir -p checkpoint && unzip -q restore.zip staging.sqlite -d checkpoint
       - name: Collect first page
+        if: github.event_name != 'workflow_dispatch' || inputs.checkpoint_artifact_id == ''
+        env:
+          OPENALEX_API_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.OPENALEX_API_KEY || '' }}
         run: python skku_paper/cursor_backfill.py --db checkpoint/staging.sqlite --start 2020-01-01 --end 2020-12-31 --size 10 --pages 1
       - name: Capture first page digest and cursor
         run: |
@@ -30,7 +58,19 @@ jobs:
           with open("checkpoint/before.json","w") as f: json.dump(data,f)
           PY
       - name: Resume in separate process
-        run: python skku_paper/cursor_backfill.py --db checkpoint/staging.sqlite --start 2020-01-01 --end 2020-12-31 --size 10 --pages 1
+        env:
+          OPENALEX_API_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.OPENALEX_API_KEY || '' }}
+        run: |
+          python - <<'PY'
+          import os
+          if not os.getenv('OPENALEX_API_KEY'):
+              raise SystemExit('BLOCKED_AUTH: free OpenAlex API key required for cursor page 2; checkpoint retained')
+          PY
+          if [ -n "$OPENALEX_API_KEY" ]; then
+            python skku_paper/cursor_backfill.py --db checkpoint/staging.sqlite --start 2020-01-01 --end 2020-12-31 --size 10 --pages 1
+          else
+            exit 1
+          fi
       - name: Verify preserved first page and new page
         run: |
           python - <<'PY'
