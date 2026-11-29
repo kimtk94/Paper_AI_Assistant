@@ -1,4 +1,4 @@
-﻿name: SKKU OpenAlex pilot
+name: SKKU OpenAlex pilot
 on:
   workflow_dispatch:
   pull_request:
@@ -10,7 +10,7 @@ permissions:
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,10 +18,12 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s skku_paper -v
       - run: python skku_paper/pilot.py --out pilot-output --limit 10
+      - run: python skku_paper/crossref_qc.py --input pilot-output/publications.jsonl --out pilot-output/crossref
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: skku-openalex-pilot
           path: pilot-output/
           retention-days: 14
+          if-no-files-found: error
 
