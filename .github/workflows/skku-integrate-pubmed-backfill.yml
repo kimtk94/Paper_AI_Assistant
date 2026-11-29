@@ -1,0 +1,36 @@
+name: SKKU integrate PubMed backfill
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/integrate_pubmed_backfill.py'
+      - 'skku_paper/test_integrate_pubmed_backfill.py'
+      - '.github/workflows/skku-integrate-pubmed-backfill.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_integrate_pubmed_backfill.py -v
+      - name: Download immutable inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323631283/zip" > staging.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324051603/zip" > backfill.zip
+      - run: python skku_paper/integrate_pubmed_backfill.py --membership membership.zip --staging staging.zip --backfill backfill.zip --out expanded
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-expanded-staging-559
+          path: expanded/
+          retention-days: 14
+          if-no-files-found: warn
