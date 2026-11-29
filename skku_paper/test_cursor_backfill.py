@@ -40,8 +40,8 @@ class CursorTests(unittest.TestCase):
         commit_page(self.db,self.cfg,"*",page([work(1)]))
         with self.assertRaises(ValueError): commit_page(self.db,self.cfg,"*",page([work(2)],"later"))
     def test_terminal_count_mismatch(self):
-        commit_page(self.db,self.cfg,"*",page([work(1)],None))
-        with self.assertRaises(ValueError): summary(self.db)
+        with self.assertRaises(ValueError): commit_page(self.db,self.cfg,"*",page([work(1)],None))
+        self.assertEqual(summary(self.db)["pages"],0)
     def test_non_skku(self):
         bad=work(1);bad["authorships"]=[]
         with self.assertRaises(ValueError): commit_page(self.db,self.cfg,"*",page([bad]))
