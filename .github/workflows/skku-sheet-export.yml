@@ -1,0 +1,36 @@
+name: SKKU sheet export
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/sheet_export.py'
+      - 'skku_paper/test_sheet_export.py'
+      - '.github/workflows/skku-sheet-export.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -v
+      - name: Build from pinned original sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/kimtk94/Paper_AI_Assistant/actions/artifacts/15317494714/zip > pilot.zip &&
+          gh api repos/kimtk94/Paper_AI_Assistant/actions/artifacts/15319084604/zip > fallback.zip &&
+          gh api repos/kimtk94/Paper_AI_Assistant/actions/artifacts/15319836964/zip > cursor.zip &&
+          python skku_paper/build_catalog.py --pilot pilot.zip --fallback fallback.zip --cursor cursor.zip --out catalog-output/catalog.sqlite
+      - run: python skku_paper/sheet_export.py --db catalog-output/catalog.sqlite --out sheet-export
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-sheet-export
+          path: sheet-export/
+          retention-days: 14
+          if-no-files-found: error
