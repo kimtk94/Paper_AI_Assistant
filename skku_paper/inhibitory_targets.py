@@ -9,7 +9,7 @@ from excitatory_targets import CELLS as PRIOR
 from opc_targets import summarize
 from singlebrain_access import download
 EXT_SHA="6bd3c07e99528b09e018fb600cc2f2514695bf836bfec8c263e40270853efcd8"
-CELLS=(*PRIOR,"Inh")
+CELLS=(*PRIOR,"IN")
 def replay_prior(meta,archive,mapping):
     prev=json.loads(unpack(archive,EXT_SHA,"report.json"))
     if set(prev["source_files"])!=set(PRIOR) or set(prev["raw_sha256"])!=set(PRIOR):
@@ -40,8 +40,8 @@ def run(audit_path,end_path,ext_path,out):
     reports,raws=replay_prior(meta,Path(ext_path).read_bytes(),mapping)
     if reports["End"]["targets"]!=end["targets"] or reports["End"]["rows_examined"]!=end["rows_examined"]:
         raise ValueError("End baseline mismatch")
-    f=source_file(meta,"Inh");raw=download(14908182,f)
-    reports["Inh"]=scan(raw,mapping);raws["Inh"]=raw
+    f=source_file(meta,"IN");raw=download(14908182,f)
+    reports["IN"]=scan(raw,mapping);raws["IN"]=raw
     report=summarize(reports,CELLS)
     report.update({"source_record":14908182,"prior_artifacts":[15321284083,15321533291,15322810102],
       "source_files":{c:source_file(meta,c) for c in CELLS},
