@@ -54,11 +54,12 @@ def commit_page(db, config, expected_cursor, response):
         for p in normalized:
             old=db.execute("SELECT doi FROM publications WHERE paper_id=?",(p["paper_id"],)).fetchone()
             if old:
-                if old[0]!=p["doi"]: raise ValueError("Existing ID changed DOI")
-                continue
+                raise ValueError("Repeated work across pages; preserve rejected raw page")
             db.execute("INSERT INTO publications VALUES(?,?,?,?)",(p["paper_id"],p["doi"],canonical(p),n+1))
         db.execute("INSERT INTO pages VALUES(?,?,?,?,?,?)",(n+1,cursor,next_cursor,digest(response),canonical(response),dt.datetime.now(dt.timezone.utc).isoformat()))
         terminal=not rows or not next_cursor
+        if terminal and db.execute("SELECT count(*) FROM publications").fetchone()[0]!=meta["count"]:
+            raise ValueError("Terminal cursor count mismatch; checkpoint not advanced")
         db.execute("UPDATE state SET cursor=?,done=?,pages=?,initial_count=? WHERE singleton=1",(None if terminal else next_cursor,int(terminal),n+1,meta["count"]))
     return len(rows)
 
