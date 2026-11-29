@@ -1,0 +1,37 @@
+name: SKKU PubMed scaleout to 4040
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/skku-pubmed-resume-3000.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p 'test_pubmed_scaleout.py' -v
+      - name: Download pinned sources and checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323758009/zip" > staging.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324078580/zip" > resume.zip
+      - name: Restore checkpoint and collect 1000 additional records
+        run: |
+          python skku_paper/pubmed_scaleout.py --membership membership.zip --staging staging.zip --out scaleout --max-batches 40 --resume resume.zip --resume-sha 0f61db6b00c7244fc49446b0da4ce299cfe31090549c74fa21ade205248c0e47 &&
+          python -c 'import json; r=json.load(open("scaleout/report.json")); assert r["status"]=="CHECKPOINT_PARTIAL" and r["restored"] and r["previously_committed"]==2500 and r["newly_committed"]==1000 and r["committed"]==3500 and r["cumulative_pubmed_fetched"]==4040 and r["api_batches"]==40'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-scaleout-resume-3500
+          path: scaleout/
+          retention-days: 14
+          if-no-files-found: warn
