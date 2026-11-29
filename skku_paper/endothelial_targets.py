@@ -18,8 +18,27 @@ def map_genes(data):
             symbol=r["symbol"]; ens=r["ensembl_gene_id"]
             if symbol in out or not re.fullmatch(r"ENSG[0-9]{11}",ens): raise ValueError("ambiguous HGNC mapping "+symbol)
             out[symbol]=ens
-    if set(out)!=set(GENES) or len(set(out.values()))!=len(GENES): raise ValueError("incomplete HGNC mapping")
+    if set(out)!=set(GENES) or len(set(out.values()))!=len(GENES): raise ValueError("incomplete HGNC mapping; missing="+",".join(sorted(set(GENES)-set(out))))
     return out
+def map_rest(out):
+    from urllib.parse import quote
+    import time
+    mapping={}
+    for symbol in GENES:
+        url="https://rest.genenames.org/fetch/symbol/"+quote(symbol,safe="")
+        req=urllib.request.Request(url,headers={"Accept":"application/json","User-Agent":"SKKU-Paper-target-screen/1.0"})
+        with urllib.request.urlopen(req,timeout=30) as r:
+            raw=r.read(1024*1024+1)
+        if len(raw)>1024*1024: raise ValueError("HGNC REST cap")
+        (out/(symbol+".json")).write_bytes(raw)
+        docs=json.loads(raw)["response"]["docs"]
+        if len(docs)!=1: raise ValueError("ambiguous REST match "+symbol)
+        d=docs[0]; ens=d.get("ensembl_gene_id","")
+        if d.get("symbol")!=symbol or d.get("status")!="Approved" or not re.fullmatch(r"ENSG[0-9]{11}",ens): raise ValueError("invalid REST match "+symbol)
+        mapping[symbol]=ens
+        time.sleep(0.25)
+    if len(set(mapping.values()))!=len(GENES): raise ValueError("duplicate REST mapping")
+    return mapping
 def scan(blob,mapping):
     hits={s:[] for s in GENES}
     inverse={v:k for k,v in mapping.items()}
@@ -44,10 +63,16 @@ def scan(blob,mapping):
 def run(out):
     out.mkdir(exist_ok=False,parents=True)
     hgnc=read_hgnc()
-    mapping=map_genes(hgnc)
+    try:
+        mapping=map_genes(hgnc)
+        mapping_source="HGNC_TSV"
+    except ValueError as e:
+        print("HGNC TSV mapping gate:",e,flush=True)
+        mapping=map_rest(out)
+        mapping_source="HGNC_EXACT_SYMBOL_REST"
     blob=download(14908182,END)
     report=scan(blob,mapping)
-    report.update({"source_file":END,"hgnc_sha256":hashlib.sha256(hgnc).hexdigest(),"hgnc_source":HGNC,"source_record":14908182,"genome_build":"GRCh38 per record dictionary","effect_allele_definition":"Allele column per record dictionary","cohort_observations":983,"unique_donors":757,"endothelial_specific_n":"NOT_VERIFIED","mr_ready":False,"coloc_ready":False,"production_promoted":False})
+    report.update({"source_file":END,"hgnc_sha256":hashlib.sha256(hgnc).hexdigest(),"hgnc_source":HGNC,"mapping_source":mapping_source,"source_record":14908182,"genome_build":"GRCh38 per record dictionary","effect_allele_definition":"Allele column per record dictionary","cohort_observations":983,"unique_donors":757,"endothelial_specific_n":"NOT_VERIFIED","mr_ready":False,"coloc_ready":False,"production_promoted":False})
     (out/"report.json").write_text(json.dumps(report,indent=2),encoding="utf8")
     print(json.dumps(report))
 if __name__=="__main__": run(Path(sys.argv[1]))
