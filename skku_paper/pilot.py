@@ -4,13 +4,16 @@ ID = "https://openalex.org/I848706"
 ROR = "https://ror.org/04q78tk20"
 def get(base, params=None):
     p = dict(params or {})
-    if "api.openalex.org" in base and os.getenv("OPENALEX_API_KEY"):
-        p["api_key"] = os.environ["OPENALEX_API_KEY"]
+    key = os.getenv("OPENALEX_API_KEY") if urllib.parse.urlsplit(base).hostname == "api.openalex.org" else None
+    headers = {"Authorization": "Bearer " + key} if key else {}
     url = base + ("?" + urllib.parse.urlencode(p) if p else "")
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(url, timeout=30) as r:
-                return json.load(r)
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
+                result = json.load(r)
+                if key and key in json.dumps(result, ensure_ascii=False):
+                    raise RuntimeError("Credential unexpectedly echoed in API response; refusing to persist")
+                return result
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or attempt == 2:
                 raise RuntimeError(f"HTTP {e.code} from {base}") from None
