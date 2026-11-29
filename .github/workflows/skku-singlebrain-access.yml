@@ -1,0 +1,28 @@
+name: SKKU SingleBrain access audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/singlebrain_access.py'
+      - 'skku_paper/test_singlebrain_access.py'
+      - '.github/workflows/skku-singlebrain-access.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -v
+      - run: python skku_paper/singlebrain_access.py singlebrain-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: singlebrain-access-audit
+          path: singlebrain-audit/
+          retention-days: 14
+          if-no-files-found: error
