@@ -15,7 +15,7 @@ def digest(obj):
 def connect(path, start, end, size):
     if not 1 <= size <= 100 or not dt.date(2020,1,1) <= dt.date.fromisoformat(start) <= dt.date.fromisoformat(end):
         raise ValueError("Invalid scope")
-    config={"institution":ID,"start":start,"end":end,"page_size":size,"sort":"publication_date:asc","schema":1}
+    config={"institution":ID,"start":start,"end":end,"page_size":size,"sort":"publication_date:asc","schema":2}
     db=sqlite3.connect(path,timeout=30)
     db.execute("PRAGMA synchronous=FULL")
     db.executescript("""
@@ -40,9 +40,15 @@ def commit_page(db, config, expected_cursor, response):
         # A populated terminal page may have null next_cursor; a repeating cursor is invalid.
         if next_cursor==expected_cursor: raise ValueError("Cursor loop")
     normalized=[normalize(w) for w in rows]
-    for p in normalized:
-        if not p["paper_id"] or p["affiliation_status"]!="OPENALEX_DIRECT_MATCH" or not p["publication_date"] or not config["start"]<=p["publication_date"]<=config["end"]:
-            raise ValueError("Invalid direct-affiliation or date evidence")
+    for w,p in zip(rows,normalized):
+        if not p["paper_id"] or not p["publication_date"] or not config["start"]<=p["publication_date"]<=config["end"]:
+            raise ValueError("Invalid work ID or date evidence")
+        if p["affiliation_status"]!="OPENALEX_DIRECT_MATCH":
+            if w.get("is_authors_truncated") is True:
+                p["affiliation_status"]="NOT_VERIFIED_TRUNCATED_AUTHORS"
+            else:
+                raise ValueError("Missing direct affiliation without truncation evidence")
+        p["promotion"]=False
     ids=[p["paper_id"] for p in normalized]
     if len(ids)!=len(set(ids)): raise ValueError("Duplicate work inside page")
     with db:
@@ -66,6 +72,10 @@ def commit_page(db, config, expected_cursor, response):
 def summary(db):
     config,cursor,done,n,pop=db.execute("SELECT config,cursor,done,pages,initial_count FROM state").fetchone()
     distinct=db.execute("SELECT count(*) FROM publications").fetchone()[0]
+    counts={}
+    for (payload,) in db.execute("SELECT payload FROM publications"):
+        status=json.loads(payload)["affiliation_status"]
+        counts[status]=counts.get(status,0)+1
     raw_count=0
     for raw,sha in db.execute("SELECT raw,sha256 FROM pages ORDER BY page"):
         parsed=json.loads(raw)
@@ -73,7 +83,7 @@ def summary(db):
         raw_count+=len(parsed["results"])
     if db.execute("PRAGMA integrity_check").fetchone()[0]!="ok": raise ValueError("SQLite integrity check failed")
     if done and distinct!=pop: raise ValueError("Terminal cursor count mismatch; not a complete snapshot")
-    return {"scope":json.loads(config),"pages":n,"unique_works":distinct,"raw_rows":raw_count,"population_at_start":pop,"cursor_exhausted":bool(done),"checkpoint_present":bool(cursor),"promotion":False}
+    return {"scope":json.loads(config),"pages":n,"unique_works":distinct,"raw_rows":raw_count,"affiliation_status_counts":counts,"population_at_start":pop,"cursor_exhausted":bool(done),"checkpoint_present":bool(cursor),"promotion":False}
 
 def run(path,start,end,size,budget):
     if not 1<=budget<=10: raise ValueError("Page budget must be 1..10")
