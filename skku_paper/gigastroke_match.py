@@ -46,6 +46,18 @@ def validate_meta(raw,filename):
     if d.get("is_harmonised") is not True: raise ValueError("harmonised flag unverified")
     if d.get("data_file_name")!=filename: raise ValueError("metadata filename mismatch")
     return d
+def read_first_header(url):
+    import gzip
+    req=urllib.request.Request(url,headers={"Range":"bytes=0-65535","User-Agent":"SKKU-Paper-GWAS-audit/1.0"})
+    with urllib.request.urlopen(req,timeout=40) as r:
+        if r.status!=206 or urlparse(r.geturl()).hostname!="ftp.ebi.ac.uk" or not r.headers.get("Content-Range","").startswith("bytes 0-"):
+            raise ValueError("source did not honor bounded range")
+        b=r.read(65537)
+    if len(b)>65536: raise ValueError("range cap exceeded")
+    with gzip.GzipFile(fileobj=io.BytesIO(b)) as g:
+        line=g.readline(16384)
+    if not line.endswith(b"\n"): raise ValueError("incomplete header")
+    return line.decode("utf8").rstrip("\r\n")
 def columns(header):
     cols=header.lstrip("#").split("\t")
     aliases={"chr":["hm_chrom","chromosome"],"pos":["hm_pos","base_pair_location"],"rsid":["hm_rsid","rsid","rs_id"],"ea":["hm_effect_allele","effect_allele"],"oa":["hm_other_allele","other_allele"],"beta":["hm_beta","beta"],"se":["standard_error"],"p":["p_value"],"eaf":["hm_effect_allele_frequency","effect_allele_frequency"]}
@@ -84,9 +96,10 @@ def run(archive,out):
         report.update({"source":BASE+filename,"metadata_sha256":hashlib.sha256(metadata).hexdigest(),"build":"GRCh38","source_scope":"indexed regions only; full file checksum not verified"})
         with pysam.TabixFile(BASE+filename,index=BASE+filename+".tbi") as tb:
             header=list(tb.header)
-            if not header: raise ValueError("missing tabix header")
-            cols=columns(header[-1])
-            report["header"]=header[-1]
+            line=header[-1] if header else read_first_header(BASE+filename)
+            cols=columns(line)
+            report["header"]=line
+            report["header_source"]="tabix" if header else "bounded BGZF range"
             for c in cand:
                 chrom=str(c["chr"]).removeprefix("chr")
                 contig=next((x for x in (chrom,"chr"+chrom) if x in tb.contigs),None)
