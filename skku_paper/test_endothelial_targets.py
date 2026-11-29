@@ -1,8 +1,9 @@
 import gzip,unittest
-from endothelial_targets import GENES,map_genes,scan
+from endothelial_targets import GENES,ALIASES,map_genes,scan
 class EndothelialTests(unittest.TestCase):
     def setUp(self):
         self.mapping={s:"ENSG%011d"%i for i,s in enumerate(GENES,1)}
+        self.mapping["IL6RA"]="ENSG00000160712"
         self.header="feature\tvariant_id\tchr\tpos\tref\talt\tAllele\tfixed_beta\tfixed_sd\tFixed_P\tRandom_P\tqval\n"
         self.row=self.mapping["ABO"]+".1\trs1\t9\t100\tA\tG\tG\t0.2\t0.1\t0.045\t0.05\t0.1\n"
     def test_exact_version_mapping(self):
@@ -15,5 +16,5 @@ class EndothelialTests(unittest.TestCase):
     def test_hgnc_missing(self):
         with self.assertRaises(ValueError): map_genes(b"symbol\tstatus\tensembl_gene_id\n")
     def test_hgnc_complete(self):
-        data="symbol\tstatus\tensembl_gene_id\n"+"".join(f"{s}\tApproved\t{e}\n" for s,e in self.mapping.items())
+        data="symbol\tstatus\tensembl_gene_id\n"+"".join(f"{ALIASES.get(s,s)}\tApproved\t{e}\n" for s,e in self.mapping.items())
         self.assertEqual(map_genes(data.encode()),self.mapping)
