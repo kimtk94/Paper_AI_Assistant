@@ -1,0 +1,28 @@
+name: SKKU PMID overlap audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/pmid_overlap_audit.py'
+      - 'skku_paper/test_pmid_overlap_audit.py'
+      - '.github/workflows/skku-pmid-overlap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pmid_overlap_audit.py -v
+      - run: python skku_paper/pmid_overlap_audit.py --out pmid-overlap --end "$(TZ=Asia/Seoul date +%F)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pmid-overlap-audit
+          path: pmid-overlap/
+          if-no-files-found: warn
+          retention-days: 14
