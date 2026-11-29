@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s skku_paper -p test_pubmed_population_audit.py -v
-      - run: python skku_paper/pubmed_population_audit.py --out pubmed-population --end "$(date -u +%F)"
+      - run: python skku_paper/pubmed_population_audit.py --out pubmed-population --end "$(TZ=Asia/Seoul date +%F)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
