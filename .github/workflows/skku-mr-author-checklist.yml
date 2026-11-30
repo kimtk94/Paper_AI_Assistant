@@ -1,0 +1,26 @@
+name: SKKU MR author checklist audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/audit_author_strobe_checklist.py'
+      - '.github/workflows/skku-mr-author-checklist.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned author supplement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15345920424/zip" > source.zip
+      - run: python3 skku_paper/audit_author_strobe_checklist.py source.zip author-checklist-audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-author-checklist
+          path: author-checklist-audit/
+          retention-days: 14
