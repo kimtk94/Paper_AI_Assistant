@@ -1,8 +1,5 @@
 name: SKKU PubMed scaleout final 5000
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/skku-pubmed-final-5000.yml'
   workflow_dispatch:
 permissions:
   contents: read
