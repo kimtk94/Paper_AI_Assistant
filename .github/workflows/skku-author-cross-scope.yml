@@ -1,0 +1,33 @@
+name: SKKU cross-scope author evidence audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/author_cross_scope.py'
+      - '.github/workflows/skku-author-cross-scope.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-author-cross-scope-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/author_cross_scope.py
+      - name: Retrieve pinned population and previous ORCID audit
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15355465588/zip" > base.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15355159715/zip" > prior.zip || exit 1
+      - run: python skku_paper/author_cross_scope.py --archive base.zip --prior prior.zip --out audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-author-cross-scope
+          path: audit/
+          retention-days: 14
+          if-no-files-found: error
