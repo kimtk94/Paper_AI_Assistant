@@ -1,0 +1,83 @@
+{
+  "checked_date": "2026-11-30",
+  "status": "OFFICIAL_POLICY_REVIEWED",
+  "datasets": [
+    {
+      "id": "nhis",
+      "expected_mentions": 67,
+      "access_class": "APPLICATION_CONTROLLED",
+      "cost": "FEES_MAY_APPLY",
+      "policy_urls": [
+        "https://www.nhis.or.kr/lm/lmxsrv/law/lawFullContent.do?SEQ=1698&SEQ_HISTORY=132352",
+        "https://www.nhis.or.kr/lm/lmxsrv/law/lawFullContent.do?SEQ=1698&SEQ_HISTORY="
+      ],
+      "note": "Research data require approved provision and designated analysis environment; fees depend on request.",
+      "public_summary_alternative": "NOT_VERIFIED",
+      "cloud_raw": "DO_NOT_UPLOAD"
+    },
+    {
+      "id": "uk_biobank",
+      "expected_mentions": 17,
+      "access_class": "NEW_APPLICATIONS_PAUSED",
+      "cost": "NOT_VERIFIED",
+      "policy_urls": [
+        "https://www.ukbiobank.ac.uk/use-our-data/apply-for-access/",
+        "https://community.ukbiobank.ac.uk/hc/en-gb/articles/39868378208797-UK-Biobank-service-status"
+      ],
+      "note": "Official page reports new applications paused and UKB-RAP unavailable at review date; recheck before any project.",
+      "public_summary_alternative": "NOT_VERIFIED",
+      "cloud_raw": "DO_NOT_UPLOAD"
+    },
+    {
+      "id": "mimic",
+      "expected_mentions": 10,
+      "access_class": "CREDENTIALED",
+      "cost": "NOT_VERIFIED",
+      "policy_urls": [
+        "https://www.physionet.org/content/mimiciv/2.1/",
+        "https://www.physionet.org/news/post/llm-responsible-use/"
+      ],
+      "note": "Credentialing, training and DUA required for MIMIC-IV; third-party sharing prohibited. Specific release mentioned in each paper still unverified.",
+      "public_summary_alternative": "NOT_VERIFIED",
+      "cloud_raw": "DO_NOT_UPLOAD"
+    },
+    {
+      "id": "hira",
+      "expected_mentions": 3,
+      "access_class": "APPLICATION_CONTROLLED",
+      "cost": "FEES_MAY_APPLY",
+      "policy_urls": [
+        "https://opendata.hira.or.kr/op/opb/selectHelhMedDataInfoView.do?divId=cust",
+        "https://opendata.hira.or.kr/op/opb/selectHelhMedDataInfoView.do?divId=cdm"
+      ],
+      "note": "Research data and CDM analysis have application and service-specific fee rules; exact data product unknown.",
+      "public_summary_alternative": "NOT_VERIFIED",
+      "cloud_raw": "DO_NOT_UPLOAD"
+    },
+    {
+      "id": "tcga",
+      "expected_mentions": 3,
+      "access_class": "OPEN_OR_CONTROLLED_BY_FILE",
+      "cost": "NOT_VERIFIED",
+      "policy_urls": [
+        "https://gdc.cancer.gov/access-data",
+        "https://gdc.cancer.gov/access-data/data-access-processes-and-tools"
+      ],
+      "note": "Open files and dbGaP-authorized controlled files differ. Verify specific file access and terms before download.",
+      "public_summary_alternative": "NOT_VERIFIED",
+      "cloud_raw": "OPEN_FILES_ONLY_AFTER_TERMS_CHECK"
+    },
+    {
+      "id": "knhanes",
+      "expected_mentions": 2,
+      "access_class": "PUBLIC_DOWNLOAD_WITH_PLEDGE_OR_LINKAGE_APPLICATION",
+      "cost": "NOT_VERIFIED",
+      "policy_urls": [
+        "https://knhanes.kdca.go.kr/knhanes/main.do"
+      ],
+      "note": "Standard public microdata downloadable after user and security pledges; linked mortality files require application. Exact wave and conditions unverified.",
+      "public_summary_alternative": "NOT_VERIFIED",
+      "cloud_raw": "REVIEW_TERMS_BEFORE_UPLOAD"
+    }
+  ]
+}
