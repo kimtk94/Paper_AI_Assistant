@@ -62,9 +62,23 @@ def run(report):
         report["assembly_evidence"]["status"]="SOURCE_AND_CONTIG_MATCH_PENDING_VARIANTS"
         report["assembly_evidence"]["explicit_grch38_header"]=any(x in explicit for x in ("grch38","hg38","hs38","assembly38"))
         recs=[];indices=[]
+        report["locus_diagnostics"]={}
+        locus_records={}
         for pos,rs,ref,alt in TARGETS:
-            all_at=[r for r in v.fetch(chrom,pos-1,pos) if r.pos==pos and r.ref==ref and any(len(a)==1 and a in "ACGT" for a in (r.alts or ()))]
+            records=[]
+            for r in v.fetch(chrom,pos-1,pos):
+                if r.pos!=pos: continue
+                require(len(records)<100,"locus diagnostic record cap")
+                records.append(r)
+            locus_records[rs]=records
+            report["locus_diagnostics"][rs]=dict(
+                expected=dict(chrom=chrom,pos=pos,rsid=rs,ref=ref,target_alt=alt),
+                exact_position_records=len(records),
+                records=[dict(chrom=r.chrom,pos=r.pos,id=r.id,ref=r.ref,alts=list(r.alts or ()),filters=list(r.filter.keys()),format_keys=list(r.format.keys())) for r in records])
+        for pos,rs,ref,alt in TARGETS:
+            all_at=[r for r in locus_records[rs] if r.ref==ref and any(len(a)==1 and a in "ACGT" for a in (r.alts or ()))]
             hits=[r for r in all_at if alt in (r.alts or ()) and rs in (r.id or "").split(";")]
+            report["locus_diagnostics"][rs].update(ref_snv_records=len(all_at),strict_hits=len(hits))
             require(len(all_at)==len(hits)==1,"ambiguous/missing SNP record "+rs)
             rec=hits[0]
             require("PASS" in rec.filter.keys(),"non-PASS "+rs)
