@@ -1,0 +1,33 @@
+name: SKKU SingleBrain exploratory Wald screen
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/singlebrain_wald_screen.py'
+      - '.github/workflows/skku-singlebrain-wald-screen.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-singlebrain-wald-screen-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/singlebrain_wald_screen.py
+      - name: Retrieve immutable artifacts
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15360545808/zip" > overlap.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15358959522/zip" > strength.zip || exit 1
+      - run: python skku_paper/singlebrain_wald_screen.py --overlap overlap.zip --strength strength.zip --out screen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-singlebrain-wald-screen
+          path: screen/
+          retention-days: 14
+          if-no-files-found: error
