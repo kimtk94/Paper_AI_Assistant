@@ -1,0 +1,27 @@
+name: SKKU MR Vitamin E exclusion audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/audit_micronutrient_vitamin_e_exclusion.py'
+      - '.github/workflows/skku-mr-vitamin-e-exclusion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download pinned supplementary evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15343937304/zip" > source.zip && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15346601310/zip" > stage.zip
+      - run: python3 skku_paper/audit_micronutrient_vitamin_e_exclusion.py source.zip stage.zip exclusion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-vitamin-e-exclusion
+          path: exclusion/
+          retention-days: 14
