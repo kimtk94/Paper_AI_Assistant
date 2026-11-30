@@ -1,0 +1,31 @@
+name: SKKU methods evidence pilot
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/methods_evidence_pilot.py'
+      - 'skku_paper/methods_evidence_seed_20261130.json'
+      - '.github/workflows/skku-methods-evidence-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned faculty anchor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15338771701/zip" > anchors.zip
+      - name: Validate staging evidence
+        run: python skku_paper/methods_evidence_pilot.py --seed skku_paper/methods_evidence_seed_20261130.json --anchors anchors.zip --out methods-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-methods-evidence-pilot
+          path: methods-evidence/
+          retention-days: 14
