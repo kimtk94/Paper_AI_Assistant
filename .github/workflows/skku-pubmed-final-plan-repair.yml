@@ -1,0 +1,74 @@
+name: SKKU PubMed final plan repair
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - '.github/workflows/skku-pubmed-final-plan-repair.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-pubmed-generic-incremental
+  cancel-in-progress: false
+jobs:
+  collect_26174:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-pubmed-final-plan-repair-20261130'
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 26174
+      extra: '[{"target":14000,"artifact_id":15347559759,"sha256":"5231c1c5a3858a41c590afcc09e109a65d7a38308f847ef0fb0b92855d0db1ee"},{"target":15000,"artifact_id":15349350076,"sha256":"4f975c507186b256bd50803b822218c03dea3a7e29563e5ab2efa600f2bd781f"},{"target":16000,"artifact_id":15349805548,"sha256":"b61884e4a84c6ca28e065442fd7b70fc21ec9e7f5f0eca20a83efa47a4ce4e1a"},{"target":17000,"artifact_id":15348842431,"sha256":"7ae57ce4baf16962381fdd98a99d8d352e6d8c22217521a9f79ea50f6e61484b"},{"target":18000,"artifact_id":15348962197,"sha256":"3f425c7ed4968c6df541091a71aaf9574d6c4efe2991473fcb76394e9dad790b"},{"target":19000,"artifact_id":15349501947,"sha256":"f0434201cbdc014adf53149735991b421f5aee258a13641df2358e6d56846886"},{"target":20000,"artifact_id":15350035377,"sha256":"bd47e71216fa6eabb5d04db9146cf65dce73c214e1186dfd435759fecfdd1231"},{"target":21000,"artifact_id":15349297123,"sha256":"c493e56fb846a3283f9a2e83dbf7688a5295f53ae43150f28ea9da90a0443608"},{"target":22000,"artifact_id":15348799072,"sha256":"f42c2134cd140b4cdebb50c29408a48a1954b4b6b9caf30ab92e2b72f1ae1468"},{"target":23000,"artifact_id":15349252717,"sha256":"d3a993283b54c203e7b2ae854f401470f93150a20ea022c1dc9442e0c73db58c"},{"target":24000,"artifact_id":15349737626,"sha256":"fbaaf75ef0a9d376936ea8e4ec5c07504e7583de87a4290907fb6ba2366589a0"},{"target":25000,"artifact_id":15349243975,"sha256":"8f6d274c0adbea7525f3ea2c336eff5e8a1ad3262bdf7ac528bc28b26c84a85b"},{"target":26000,"artifact_id":15349518729,"sha256":"3e3937fad1e485a8eb0b3dde476ad08105925601d87e60d173d95e67d8641fea"}]'
+  final_audit:
+    needs: collect_26174
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXTRA: ${{ needs.collect_26174.outputs.extra }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Independent full chain replay without PubMed API calls
+        run: |
+          python - <<'PY'
+          import sys, os, json, tempfile, argparse
+          from pathlib import Path
+          sys.path.insert(0,"skku_paper")
+          import pubmed_incremental as p
+          extra=json.loads(os.environ["EXTRA"])
+          assert len(extra)==14 and extra[-1]["target"]==p.POPULATION
+          chain=p.validate_chain(extra)
+          assert len({x["artifact_id"] for x in chain})==len(chain)
+          a=argparse.Namespace()
+          totals=[]
+          with tempfile.TemporaryDirectory() as tmp:
+              d=Path(tmp)
+              for name,aid,digest in p.BASELINE:
+                  path=d/(name+".zip")
+                  p.download(os.environ["GITHUB_REPOSITORY"],aid,digest,path)
+                  setattr(a,name,str(path))
+              rows,excluded,old_dois,fetched=p.base.inputs(a)
+              for e in chain:
+                  path=d/"expansion.zip"
+                  p.download(os.environ["GITHUB_REPOSITORY"],e["artifact_id"],e["sha256"],path)
+                  records,_,done=p.replay(path,e["sha256"],rows,excluded,old_dois,fetched,e["target"])
+                  ids={x["pmid"] for x in records}
+                  fetched|=ids;excluded|=ids
+                  old_dois|={p.norm_doi(x.get("doi")) for x in records if p.norm_doi(x.get("doi"))}
+                  assert len(fetched)==e["target"]
+                  dates=p.date_rows(records)
+                  joint=sum(x["source_status"]=="STAGED_SOURCE_METADATA" and x["date_status"].startswith("IN_SCOPE") for x in dates)
+                  totals.append({"target":e["target"],"collected":done,"joint_qc_pass":joint,"holds":done-joint})
+                  path.unlink()
+              assert fetched==set(rows) and len(fetched)==p.POPULATION
+          result={"status":"PINNED_POPULATION_REPLAY_VERIFIED","cumulative_pubmed_fetched":len(fetched),"prior_overlap":0,"production_promoted":False,"external_verification":False,"chain":chain,"expansion_qc":totals}
+          Path("final_audit.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-pubmed-full-membership-audit
+          path: final_audit.json
+          retention-days: 14
+          if-no-files-found: error
