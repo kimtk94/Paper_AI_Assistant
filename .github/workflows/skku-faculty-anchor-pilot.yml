@@ -1,0 +1,32 @@
+name: SKKU faculty anchor pilot
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/faculty_anchor_pilot.py'
+      - 'skku_paper/faculty_anchor_seed_20261130.json'
+      - '.github/workflows/skku-faculty-anchor-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  faculty-anchor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch immutable evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15338073108/zip" > evidence.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15338775795/zip" > crosswalk.zip
+      - run: python skku_paper/faculty_anchor_pilot.py --seed skku_paper/faculty_anchor_seed_20261130.json --evidence evidence.zip --crosswalk crosswalk.zip --out faculty
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-faculty-anchor-pilot
+          path: faculty/
+          retention-days: 14
