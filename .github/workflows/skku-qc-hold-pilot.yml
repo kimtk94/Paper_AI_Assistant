@@ -1,0 +1,35 @@
+name: SKKU QC hold external pilot
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - '.github/workflows/skku-qc-hold-pilot.yml'
+      - 'skku_paper/qc_hold_pilot.py'
+      - 'skku_paper/test_qc_hold_pilot.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-qc-hold-pilot
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-qc-hold-pilot-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_qc_hold_pilot.py -v
+      - run: python skku_paper/qc_hold_pilot.py --repo "$GITHUB_REPOSITORY" --out qc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-qc-hold-pilot
+          path: qc/
+          retention-days: 14
+          if-no-files-found: error
