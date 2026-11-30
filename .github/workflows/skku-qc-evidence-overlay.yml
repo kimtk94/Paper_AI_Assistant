@@ -1,0 +1,32 @@
+name: SKKU QC evidence overlay
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - '.github/workflows/skku-qc-evidence-overlay.yml'
+      - 'skku_paper/qc_evidence_overlay.py'
+      - 'skku_paper/test_qc_evidence_overlay.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-qc-evidence-overlay-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_qc_evidence_overlay.py -v
+      - run: python skku_paper/qc_evidence_overlay.py --repo "$GITHUB_REPOSITORY" --out overlay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-qc-evidence-overlay
+          path: overlay/
+          retention-days: 14
+          if-no-files-found: error
