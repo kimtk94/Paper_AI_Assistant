@@ -1,0 +1,296 @@
+{
+  "scope": "Manually transcribed bounded official-name pilot; not exhaustive, no historical validity implied.",
+  "observed_on": "2026-11-30",
+  "units": [
+    {
+      "name": "Biological Sciences",
+      "parent": "Science",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Mathematics",
+      "parent": "Science",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Physics",
+      "parent": "Science",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Chemistry",
+      "parent": "Science",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Computer Science & Engineering",
+      "parent": "Computing",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Intelligent Software",
+      "parent": "Computing",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Interaction Science",
+      "parent": "Computing",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Applied Data Science",
+      "parent": "Computing",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "AI System Engineering",
+      "parent": "Computing",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Advanced Materials Science and Engineering",
+      "parent": "Engineering",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Mechanical Engineering",
+      "parent": "Engineering",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Industrial Engineering",
+      "parent": "Engineering",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Chemical Engineering",
+      "parent": "Engineering",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Polymer Science and Engineering",
+      "parent": "Engineering",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Pharmacy",
+      "parent": "Pharmacy",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Industrial Pharmaceutical Science",
+      "parent": "Pharmacy",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Department of Biopharmaceutical Convergence",
+      "parent": "Pharmacy",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Biohealth Regulatory Science",
+      "parent": "Pharmacy",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Biomechatronic Engineering",
+      "parent": "Biotechnology and Bioengineering",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Food Science and Biotechnology",
+      "parent": "Biotechnology and Bioengineering",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Integrative Biotechnology",
+      "parent": "Biotechnology and Bioengineering",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Biomedical Engineering",
+      "parent": "Institute for Cross-disciplinary Studies (ICS)",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Energy Science",
+      "parent": "Institute for Cross-disciplinary Studies (ICS)",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Biophysics",
+      "parent": "Institute for Cross-disciplinary Studies (ICS)",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Intelligent Precision Healthcare Convergence",
+      "parent": "Institute for Cross-disciplinary Studies (ICS)",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Brain Science and Engineering",
+      "parent": "Institute for Cross-disciplinary Studies (ICS)",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Health Sciences and Technology",
+      "parent": "Samsung Advanced Institute for Health Sciences and Technology (SAIHST)",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Medical Device Management and Research",
+      "parent": "Samsung Advanced Institute for Health Sciences and Technology (SAIHST)",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Digital Health",
+      "parent": "Samsung Advanced Institute for Health Sciences and Technology (SAIHST)",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Clinical Research Design and Evaluation",
+      "parent": "Samsung Advanced Institute for Health Sciences and Technology (SAIHST)",
+      "source_url": "https://professor.skku.edu/researcher_eng/university_g.do"
+    },
+    {
+      "name": "Department of Internal Medicine",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Pathology and Translational Genomics",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Surgery",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Neurology",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Thoracic and Cardiovascular Surgery",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Radiation Oncology",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Neurosurgery",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Nuclear Medicine",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Laboratory Medicine and Genetics",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Pediatrics",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Urology",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Plastic Surgery",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Emergency Medicine",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Otorhinolaryngology-Head and Neck Surgery",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Anesthesiology and Pain Medicine",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Molecular Cell Biology",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Orthopedic Surgery",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Ophthalmology",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Obstetrics and Gynecology",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Physical and Rehabilitation Medicine",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Precision Medicine",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Dermatology",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Social and Preventive Medicine",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Medical Humanities",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Occupational and Environmental Medicine",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Family Medicine",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Psychiatry",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/network-organisations/"
+    },
+    {
+      "name": "Department of Radiology",
+      "parent": "School of Medicine",
+      "source_url": "https://pure.skku.edu/en/organisations/department-of-radiology/"
+    }
+  ]
+}
