@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "pmid": "35987940",
+  "doi": "10.1038/s42003-022-03820-z",
+  "pmcid": "PMC9392744",
+  "source": "https://www.nature.com/articles/s42003-022-03820-z",
+  "review_date": "2026-11-30",
+  "status": "METHODS_VERIFIED",
+  "scope": "Selected Methods, Results, Discussion, Data and Code availability; manual extraction; no scientific reproduction",
+  "score": null,
+  "detail_complete": false,
+  "screen_sha256": "c275b5016b2f7c3e10ee98a3d47dc8a8969145382188feba8237839111a32c15",
+  "methods": {
+    "colocalization": {
+      "name": "coloc2",
+      "pph4_min": 0.8,
+      "prior_variances": [
+        0.01,
+        0.1,
+        0.5
+      ],
+      "empirical_priors": true,
+      "assumption": "at most one causal variant per locus in each trait"
+    },
+    "qc": {
+      "gwas_maf_gt": 0.001,
+      "eqtl_maf_gt": 0.01,
+      "neale_min_cases_or_controls": 1250,
+      "neale_exception": "prior GWAS Catalog association",
+      "saige_min_cases": 200,
+      "tissue_min_n": 80
+    },
+    "network": "tissue-specific bipartite gene-phenotype network; biLouvain",
+    "enrichment": {
+      "tool": "PANTHER",
+      "test": "Fisher overrepresentation",
+      "clusters": 183,
+      "annotation_types": 4,
+      "alpha": 0.05,
+      "threshold_reported": 0.000068
+    }
+  },
+  "reported_results": {
+    "tissues": 48,
+    "gtex_donors": 620,
+    "neale_phenotypes_retained": 496,
+    "saige_phenotypes_retained": 915,
+    "phenotypes": 1411,
+    "genes": 9151,
+    "unique_links": 25710
+  },
+  "datasets": [
+    {
+      "name": "GTEx v7 cis-eQTL",
+      "access": "PUBLIC_DOWNLOAD_REPORTED",
+      "url": "https://www.gtexportal.org/home/datasets",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "name": "Neale UKB GWAS Round 1",
+      "access": "ORIGINAL_VERSION_UNAVAILABLE_AS_REPORTED",
+      "url": "http://www.nealelab.is/uk-biobank",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "name": "SAIGE UKB GWAS",
+      "access": "PUBLIC_DOWNLOAD_REPORTED",
+      "url": "https://www.leelabsg.org/resources",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "name": "UKB individual data",
+      "access": "APPLICATION_REQUIRED",
+      "url": "https://www.ukbiobank.ac.uk/",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "name": "biPheMap derived results",
+      "access": "PUBLIC_APP_REPORTED",
+      "url": "https://rstudio-connect.hpc.mssm.edu/biPheMap/",
+      "actual_access": "NOT_VERIFIED"
+    }
+  ],
+  "code": [
+    {
+      "name": "coloc2",
+      "url": "https://github.com/Stahl-Lab-MSSM"
+    },
+    {
+      "name": "biLouvain",
+      "url": "https://github.com/paolapesantez/biLouvain"
+    }
+  ],
+  "code_execution": "NOT_VERIFIED",
+  "limitations": [
+    "Correlated phenotypes and overlapping UKB source; internal agreement is not independent replication",
+    "Single-causal-variant model can lose power under allelic heterogeneity",
+    "Tissue sample-size differences affect discovery",
+    "European ancestry predominance",
+    "Exact Neale Round 1 version unavailable per article"
+  ],
+  "proposed_followup": [
+    "Pre-specify ancestry-specific LD and allele harmonization",
+    "Compare single-signal coloc with multi-signal coloc conditional on valid LD and dense summary statistics",
+    "Assess tissue sample size and QTL coverage before interpreting absent signals",
+    "Use independent cohort replication rather than shared UKB comparisons"
+  ],
+  "production_promoted": false
+}
