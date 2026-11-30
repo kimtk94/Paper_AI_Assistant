@@ -1,0 +1,140 @@
+name: SKKU PubMed bounded chain to 26174
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - '.github/workflows/skku-pubmed-chain-26174.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-pubmed-generic-incremental
+  cancel-in-progress: false
+jobs:
+  collect_16000:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-pubmed-chain-26174-20261130'
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 16000
+      extra: '[{"target":14000,"artifact_id":15347559759,"sha256":"5231c1c5a3858a41c590afcc09e109a65d7a38308f847ef0fb0b92855d0db1ee"},{"target":15000,"artifact_id":15349350076,"sha256":"4f975c507186b256bd50803b822218c03dea3a7e29563e5ab2efa600f2bd781f"}]'
+  collect_17000:
+    needs: collect_16000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 17000
+      extra: ${{ needs.collect_16000.outputs.extra }}
+  collect_18000:
+    needs: collect_17000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 18000
+      extra: ${{ needs.collect_17000.outputs.extra }}
+  collect_19000:
+    needs: collect_18000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 19000
+      extra: ${{ needs.collect_18000.outputs.extra }}
+  collect_20000:
+    needs: collect_19000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 20000
+      extra: ${{ needs.collect_19000.outputs.extra }}
+  collect_21000:
+    needs: collect_20000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 21000
+      extra: ${{ needs.collect_20000.outputs.extra }}
+  collect_22000:
+    needs: collect_21000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 22000
+      extra: ${{ needs.collect_21000.outputs.extra }}
+  collect_23000:
+    needs: collect_22000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 23000
+      extra: ${{ needs.collect_22000.outputs.extra }}
+  collect_24000:
+    needs: collect_23000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 24000
+      extra: ${{ needs.collect_23000.outputs.extra }}
+  collect_25000:
+    needs: collect_24000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 25000
+      extra: ${{ needs.collect_24000.outputs.extra }}
+  collect_26000:
+    needs: collect_25000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 26000
+      extra: ${{ needs.collect_25000.outputs.extra }}
+  collect_26174:
+    needs: collect_26000
+    uses: ./.github/workflows/skku-pubmed-chain-step.yml
+    with:
+      target: 26174
+      extra: ${{ needs.collect_26000.outputs.extra }}
+  final_audit:
+    needs: collect_26174
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXTRA: ${{ needs.collect_26174.outputs.extra }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Independent full chain replay without PubMed API calls
+        run: |
+          python - <<'PY'
+          import sys, os, json, tempfile, argparse
+          from pathlib import Path
+          sys.path.insert(0,"skku_paper")
+          import pubmed_incremental as p
+          extra=json.loads(os.environ["EXTRA"])
+          assert len(extra)==14 and extra[-1]["target"]==p.POPULATION
+          chain=p.validate_chain(extra[:-1])+extra[-1:]
+          assert len({x["artifact_id"] for x in chain})==len(chain)
+          a=argparse.Namespace()
+          totals=[]
+          with tempfile.TemporaryDirectory() as tmp:
+              d=Path(tmp)
+              for name,aid,digest in p.BASELINE:
+                  path=d/(name+".zip")
+                  p.download(os.environ["GITHUB_REPOSITORY"],aid,digest,path)
+                  setattr(a,name,str(path))
+              rows,excluded,old_dois,fetched=p.base.inputs(a)
+              for e in chain:
+                  path=d/"expansion.zip"
+                  p.download(os.environ["GITHUB_REPOSITORY"],e["artifact_id"],e["sha256"],path)
+                  records,_,done=p.replay(path,e["sha256"],rows,excluded,old_dois,fetched,e["target"])
+                  ids={x["pmid"] for x in records}
+                  fetched|=ids;excluded|=ids
+                  old_dois|={p.norm_doi(x.get("doi")) for x in records if p.norm_doi(x.get("doi"))}
+                  assert len(fetched)==e["target"]
+                  dates=p.date_rows(records)
+                  joint=sum(x["source_status"]=="STAGED_SOURCE_METADATA" and x["date_status"].startswith("IN_SCOPE") for x in dates)
+                  totals.append({"target":e["target"],"collected":done,"joint_qc_pass":joint,"holds":done-joint})
+                  path.unlink()
+              assert fetched==set(rows) and len(fetched)==p.POPULATION
+          result={"status":"PINNED_POPULATION_REPLAY_VERIFIED","cumulative_pubmed_fetched":len(fetched),"prior_overlap":0,"production_promoted":False,"external_verification":False,"chain":chain,"expansion_qc":totals}
+          Path("final_audit.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-pubmed-full-membership-audit
+          path: final_audit.json
+          retention-days: 14
+          if-no-files-found: error

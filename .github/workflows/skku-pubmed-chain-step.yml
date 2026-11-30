@@ -1,0 +1,65 @@
+name: SKKU PubMed bounded chain step
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: number
+      extra:
+        required: true
+        type: string
+    outputs:
+      extra:
+        description: Verified completed artifact chain
+        value: ${{ jobs.collect.outputs.extra }}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      extra: ${{ steps.seal.outputs.extra }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ inputs.target }}
+      EXTRA: ${{ inputs.extra }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_incremental.py -v
+      - name: Replay and collect bounded increment
+        run: python skku_paper/pubmed_incremental.py --repo "$GITHUB_REPOSITORY" --target "$TARGET" --extra "$EXTRA" --out expansion
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: always()
+        with:
+          name: skku-pubmed-chain-${{ inputs.target }}
+          path: expansion/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Seal successful increment for next job
+        id: seal
+        env:
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          ARTIFACT_SHA: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          r=json.loads(Path("expansion/report.json").read_text())
+          extra=json.loads(os.environ["EXTRA"]); target=int(os.environ["TARGET"])
+          prior=extra[-1]["target"]
+          assert r["status"]=="SCALEOUT_COMPLETE_STAGING" and r["production_promoted"] is False
+          assert r["scope"]["prior_fetched"]==prior and r["scope"]["target"]==target
+          assert r["committed"]==target-prior and r["cumulative_pubmed_fetched"]==target and r["remaining"]==0 and r["prior_overlap"]==0
+          aid=int(os.environ["ARTIFACT_ID"]); digest=os.environ["ARTIFACT_SHA"]
+          assert aid>0 and re.fullmatch("[a-f0-9]{64}",digest) and aid not in {x["artifact_id"] for x in extra}
+          extra.append({"target":target,"artifact_id":aid,"sha256":digest})
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("extra="+json.dumps(extra,separators=(",",":"))+"\n")
+          print("SEALED",target,aid,digest,"joint QC",r["joint_qc_pass"])
+          PY
