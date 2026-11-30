@@ -1,0 +1,27 @@
+name: SKKU SingleBrain public source probe
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/singlebrain_source*'
+      - '.github/workflows/skku-singlebrain-source.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-singlebrain-source-audit-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/singlebrain_source_probe.py
+      - run: python skku_paper/singlebrain_source_probe.py --out probe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-singlebrain-source-probe
+          path: probe/
+          if-no-files-found: error
+          retention-days: 14
