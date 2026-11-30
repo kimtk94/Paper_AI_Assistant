@@ -1,0 +1,122 @@
+[
+  {
+    "name": "skku-membership-15323425452.zip",
+    "id": 15323425452,
+    "sha256": "1065b382eb2cead2e862622afdb5f36fa71b10a784527bede806630bd45a9b57"
+  },
+  {
+    "name": "skku-staging559-15323758009.zip",
+    "id": 15323758009,
+    "sha256": "30cdccf8307ac37123382779e3bbe2d9d0d191bb9330f18bf1f548db5cf3d429"
+  },
+  {
+    "name": "skku-baseline5000-15324472840.zip",
+    "id": 15324472840,
+    "sha256": "1748a8074f0342183947249eb220cffeda51aa496d0c6a4fbb19978d5909f8d0"
+  },
+  {
+    "name": "skku-catalog5004-15324044743.zip",
+    "id": 15324044743,
+    "sha256": "c6812392c84cad0708a108a57be3657d98b9268db33ad4f4f405122e2164349b"
+  },
+  {
+    "name": "skku-expansion10000-15337358300.zip",
+    "id": 15337358300,
+    "sha256": "97ff650738d9732788c5961ede5af31fad764afe33279c5cf1619891c581f12a"
+  },
+  {
+    "name": "skku-expansion11000-15348046473.zip",
+    "id": 15348046473,
+    "sha256": "ecbfa13915171a10161f9d2ba339d72ed8d215a25c9a58fd5e9825dff122ae60"
+  },
+  {
+    "name": "skku-expansion12000-15348481009.zip",
+    "id": 15348481009,
+    "sha256": "ad8d017a50d8fc32d45def162a9401894b67985c7e51d073439c23456e0d6896"
+  },
+  {
+    "name": "skku-expansion13000-15348412476.zip",
+    "id": 15348412476,
+    "sha256": "eab6fd6786ccb74fdfd4f60e21a6564696bd79c7282621d8c73f65046b48d6c6"
+  },
+  {
+    "name": "skku-expansion14000-15347559759.zip",
+    "id": 15347559759,
+    "sha256": "5231c1c5a3858a41c590afcc09e109a65d7a38308f847ef0fb0b92855d0db1ee"
+  },
+  {
+    "name": "skku-expansion15000-15349350076.zip",
+    "id": 15349350076,
+    "sha256": "4f975c507186b256bd50803b822218c03dea3a7e29563e5ab2efa600f2bd781f"
+  },
+  {
+    "name": "skku-expansion16000-15349805548.zip",
+    "id": 15349805548,
+    "sha256": "b61884e4a84c6ca28e065442fd7b70fc21ec9e7f5f0eca20a83efa47a4ce4e1a"
+  },
+  {
+    "name": "skku-expansion17000-15348842431.zip",
+    "id": 15348842431,
+    "sha256": "7ae57ce4baf16962381fdd98a99d8d352e6d8c22217521a9f79ea50f6e61484b"
+  },
+  {
+    "name": "skku-expansion18000-15348962197.zip",
+    "id": 15348962197,
+    "sha256": "3f425c7ed4968c6df541091a71aaf9574d6c4efe2991473fcb76394e9dad790b"
+  },
+  {
+    "name": "skku-expansion19000-15349501947.zip",
+    "id": 15349501947,
+    "sha256": "f0434201cbdc014adf53149735991b421f5aee258a13641df2358e6d56846886"
+  },
+  {
+    "name": "skku-expansion20000-15350035377.zip",
+    "id": 15350035377,
+    "sha256": "bd47e71216fa6eabb5d04db9146cf65dce73c214e1186dfd435759fecfdd1231"
+  },
+  {
+    "name": "skku-expansion21000-15349297123.zip",
+    "id": 15349297123,
+    "sha256": "c493e56fb846a3283f9a2e83dbf7688a5295f53ae43150f28ea9da90a0443608"
+  },
+  {
+    "name": "skku-expansion22000-15348799072.zip",
+    "id": 15348799072,
+    "sha256": "f42c2134cd140b4cdebb50c29408a48a1954b4b6b9caf30ab92e2b72f1ae1468"
+  },
+  {
+    "name": "skku-expansion23000-15349252717.zip",
+    "id": 15349252717,
+    "sha256": "d3a993283b54c203e7b2ae854f401470f93150a20ea022c1dc9442e0c73db58c"
+  },
+  {
+    "name": "skku-expansion24000-15349737626.zip",
+    "id": 15349737626,
+    "sha256": "fbaaf75ef0a9d376936ea8e4ec5c07504e7583de87a4290907fb6ba2366589a0"
+  },
+  {
+    "name": "skku-expansion25000-15349243975.zip",
+    "id": 15349243975,
+    "sha256": "8f6d274c0adbea7525f3ea2c336eff5e8a1ad3262bdf7ac528bc28b26c84a85b"
+  },
+  {
+    "name": "skku-expansion26000-15349518729.zip",
+    "id": 15349518729,
+    "sha256": "3e3937fad1e485a8eb0b3dde476ad08105925601d87e60d173d95e67d8641fea"
+  },
+  {
+    "name": "skku-expansion26174-15349574931.zip",
+    "id": 15349574931,
+    "sha256": "5a375b0e2d7578bc690b9d4c4489361d87b5b842cc31dfe03b0d6c32750c419b"
+  },
+  {
+    "name": "skku-population_audit-15349609522.zip",
+    "id": 15349609522,
+    "sha256": "01d93233319f12263887999ada35a23b694873c42e4719b6a5333f905bf10189"
+  },
+  {
+    "name": "skku-unified26174-15350700888.zip",
+    "id": 15350700888,
+    "sha256": "1a395e1b4c6ca876c3defdc7e7fce53aa9e1db9f3311e9853edf69a0c93de5e7"
+  }
+]
