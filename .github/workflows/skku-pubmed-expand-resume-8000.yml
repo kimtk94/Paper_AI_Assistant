@@ -1,0 +1,44 @@
+name: SKKU PubMed expansion resume to 8000
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - '.github/workflows/skku-pubmed-expand-resume-8000.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bounded-collection:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-pubmed-expand-resume-8000-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    concurrency:
+      group: skku-pubmed-expansion-resume-8000
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_expand_10000.py -v
+      - name: Fetch pinned baseline and 7000 checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323758009/zip" > staging559.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324472840/zip" > baseline.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324044743/zip" > catalog.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15337236533/zip" > resume.zip &&
+          echo "68bf821347cb5e2d17cb9d467c3f4500eb9ea26346a54f45e171d3335fe9624a  resume.zip" | sha256sum -c -
+      - name: Restore and collect next 1000
+        run: |
+          python skku_paper/pubmed_expand_10000.py --membership membership.zip --staging559 staging559.zip --baseline baseline.zip --catalog catalog.zip --out expansion --max-batches 40 --resume resume.zip --resume-sha 68bf821347cb5e2d17cb9d467c3f4500eb9ea26346a54f45e171d3335fe9624a &&
+          python -c 'import json; r=json.load(open("expansion/report.json")); assert r["status"]=="CHECKPOINT_PARTIAL" and r["previously_committed"]==2000 and r["newly_committed"]==1000 and r["cumulative_pubmed_fetched"]==8000 and r["prior_overlap"]==0 and r["raw_batches"]==120 and r["remaining"]==2000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-expansion-resume-8000
+          path: expansion/
+          retention-days: 14
+          if-no-files-found: warn
