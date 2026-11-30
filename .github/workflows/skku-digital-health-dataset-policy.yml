@@ -1,0 +1,30 @@
+name: SKKU Digital Health dataset policy audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/digital_health_dataset_policy*'
+      - '.github/workflows/skku-digital-health-dataset-policy.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-digital-health-dataset-policy-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/digital_health_dataset_policy.py
+      - run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15357174346/zip" > screen.zip || exit 1
+      - run: python skku_paper/digital_health_dataset_policy.py --screen screen.zip --out policy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-digital-health-dataset-policy
+          path: policy/
+          if-no-files-found: error
+          retention-days: 14
