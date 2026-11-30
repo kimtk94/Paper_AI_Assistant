@@ -1,0 +1,86 @@
+{
+  "observed_date": "2026-11-30",
+  "scope": "Selected SAIHST faculty pilot; not an exhaustive or verified current appointment roster",
+  "roster_sources": [
+    "https://professor.skku.edu/researcher_eng/professorList.do?categoryId=G&jojikCode1=1529&mode=list",
+    "https://professor.skku.edu/researcher_eng/professorList.do?categoryId=G&groupId=10&jojikCode1=1529&jojikCode2=7101BP&mode=list"
+  ],
+  "visible_general_roster": [
+    "CHANG, JONG WOOK",
+    "CHO, JUHEE",
+    "JEONG, JI HOON",
+    "JOO, YOONJUNG YOONIE",
+    "JUNG, KYUHWAN",
+    "KANG, DANBEE",
+    "KIM, HANG-RAE",
+    "KIM, HANNA",
+    "KIM, HYEON HO",
+    "KIM, JEONG HOON",
+    "LEE, JAEYOUNG",
+    "LEE, JIEUN",
+    "RYU, GYU HA",
+    "WON, HONG HEE",
+    "YOO, HAE YONG",
+    "YOO, KWANG SUN"
+  ],
+  "visible_digital_health_roster": [
+    "CHA, WON CHUL",
+    "JEONG, JI HOON"
+  ],
+  "pilot": [
+    {
+      "name": "Hong-Hee Won",
+      "orcid": "0000-0001-5719-0552",
+      "official": "https://professor.skku.edu/researcher_eng/professorList.do?categoryId=G&jojikCode1=1529&mode=list",
+      "publication": "https://academic.oup.com/brain/article/145/4/1436/6382303",
+      "doi": "10.1093/brain/awab351",
+      "evidence": "PUBLISHER_BODY_CHECKED",
+      "decision": "ANCHOR"
+    },
+    {
+      "name": "Yoonjung Yoonie Joo",
+      "orcid": "0000-0001-9506-8742",
+      "official": "https://professor.skku.edu/researcher_eng/professorList.do?categoryId=G&jojikCode1=1529&mode=list",
+      "publication": "https://www.nature.com/articles/s41467-025-63312-6",
+      "doi": "10.1038/s41467-025-63312-6",
+      "evidence": "PUBLISHER_BODY_CHECKED",
+      "decision": "ANCHOR"
+    },
+    {
+      "name": "Won Chul Cha",
+      "orcid": "0000-0002-2778-2992",
+      "official": "https://pure.skku.edu/en/persons/won-chul-cha/",
+      "publication": "https://journals.sagepub.com/doi/10.3233/SHTI250485",
+      "doi": "10.3233/SHTI250485",
+      "evidence": "PUBLISHER_BODY_CHECKED",
+      "decision": "ANCHOR"
+    },
+    {
+      "name": "Juhee Cho",
+      "orcid": "0000-0001-9081-0266",
+      "official": "https://pure.skku.edu/en/persons/juhee-cho/",
+      "publication": "https://academic.oup.com/asj/article/44/3/NP225/7338855",
+      "doi": "10.1093/asj/sjad340",
+      "evidence": "PUBLISHER_BODY_CHECKED",
+      "decision": "ANCHOR"
+    },
+    {
+      "name": "Kwangsun Yoo",
+      "orcid": "0000-0002-5213-4575",
+      "official": "https://professor.skku.edu/researcher_eng/professorList.do?categoryId=G&jojikCode1=1529&mode=list",
+      "publication": "https://onlinelibrary.wiley.com/doi/full/10.1002/hbm.70358",
+      "doi": "10.1002/hbm.70358",
+      "evidence": "SEARCH_INDEX_ONLY_BODY_BLOCKED",
+      "decision": "HOLD_EXTERNAL_BODY"
+    },
+    {
+      "name": "Ji-Hoon Jeong (Medical AI)",
+      "orcid": "0000-0002-4836-3551",
+      "official": "https://professor.skku.edu/researcher_eng/professorList.do?categoryId=G&groupId=10&jojikCode1=1529&jojikCode2=7101BP&mode=list",
+      "publication": "https://pubmed.ncbi.nlm.nih.gov/32808762/",
+      "doi": "10.1021/acsnano.0c04188",
+      "evidence": "OTHER_FACULTY_SCHOOL_OF_PHARMACY; https://pure.skku.edu/en/persons/ji-hoon-jeong/; ORCID source https://pubs.acs.org/doi/10.1021/acscentsci.5c00509",
+      "decision": "REJECT_HOMONYM"
+    }
+  ]
+}
