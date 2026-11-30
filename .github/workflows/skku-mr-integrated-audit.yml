@@ -1,0 +1,32 @@
+name: SKKU MR integrated evidence audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/integrate_micronutrient_audit.py'
+      - '.github/workflows/skku-mr-integrated-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download pinned evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir inputs
+          for pair in 82:15339598013 83:15343316995 84:15343242564 85:15343937304 86:15344048006 87:15344491614 88:15344168558 89:15344886495 90:15345320933; do
+            pr=${pair%:*}
+            id=${pair#*:}
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "inputs/pr$pr.zip" || exit 1
+          done
+      - run: python3 skku_paper/integrate_micronutrient_audit.py inputs integrated-audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-integrated-evidence
+          path: integrated-audit/
+          retention-days: 14
