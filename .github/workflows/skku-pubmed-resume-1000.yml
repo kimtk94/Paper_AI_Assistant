@@ -1,8 +1,5 @@
 name: SKKU PubMed cross-run resume
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/skku-pubmed-resume-1000.yml'
   workflow_dispatch:
 permissions:
   contents: read
