@@ -1,0 +1,27 @@
+name: SKKU MR estimate reproduction
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/recompute_micronutrient_mr.py'
+      - '.github/workflows/skku-mr-estimate-reproduction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned normalized supplement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15343937304/zip" > source.zip
+      - name: Recompute published estimates and audit rounding
+        run: python3 skku_paper/recompute_micronutrient_mr.py source.zip mr-estimate-audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-estimate-reproduction
+          path: mr-estimate-audit/
+          retention-days: 14
