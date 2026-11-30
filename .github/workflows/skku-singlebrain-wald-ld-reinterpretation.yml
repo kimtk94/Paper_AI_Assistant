@@ -1,0 +1,32 @@
+name: SKKU SingleBrain Wald LD reinterpretation
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/singlebrain_wald_ld_reinterpretation.py'
+      - '.github/workflows/skku-singlebrain-wald-ld-reinterpretation.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-singlebrain-abo-furin-ld-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/singlebrain_wald_ld_reinterpretation.py
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15360212706/zip" > wald.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15362466187/zip" > ld.zip || exit 1
+      - run: python skku_paper/singlebrain_wald_ld_reinterpretation.py --wald wald.zip --ld ld.zip --out reinterpretation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-singlebrain-wald-ld-reinterpretation
+          path: reinterpretation/
+          if-no-files-found: error
+          retention-days: 14
