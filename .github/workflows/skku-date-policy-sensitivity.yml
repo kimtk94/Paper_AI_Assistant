@@ -1,0 +1,32 @@
+name: SKKU publication date policy sensitivity
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - '.github/workflows/skku-date-policy-sensitivity.yml'
+      - 'skku_paper/date_policy_sensitivity.py'
+      - 'skku_paper/test_date_policy_sensitivity.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-date-policy-sensitivity-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_date_policy_sensitivity.py -v
+      - run: python skku_paper/date_policy_sensitivity.py --repo "$GITHUB_REPOSITORY" --out date-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-date-policy-sensitivity
+          path: date-audit/report.json
+          retention-days: 14
+          if-no-files-found: error
