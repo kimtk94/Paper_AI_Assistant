@@ -7,7 +7,9 @@ HITS={("ABO","Ext4","rs673578"),("ABO","Ext8","rs557317"),("FURIN","Ext","rs8039
 def check(x,m):
     if not x: raise ValueError(m)
 def read(path,expected):
-    check(hashlib.sha256(path.read_bytes()).hexdigest()==expected,"archive digest")
+    actual=hashlib.sha256(path.read_bytes()).hexdigest()
+    print(json.dumps(dict(archive=path.name,bytes=path.stat().st_size,expected_sha256=expected,actual_sha256=actual,match=actual==expected)),flush=True)
+    check(actual==expected,"archive digest "+path.name)
     with zipfile.ZipFile(path) as z:
         check(z.testzip() is None,"CRC")
         return {n:json.loads(z.read(n)) for n in z.namelist() if n.endswith(".json")}
