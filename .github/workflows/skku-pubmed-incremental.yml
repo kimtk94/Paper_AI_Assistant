@@ -1,0 +1,54 @@
+name: SKKU PubMed generic incremental
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - '.github/workflows/skku-pubmed-incremental.yml'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Next exact cumulative count'
+        required: true
+        default: '14000'
+      extra:
+        description: 'JSON list of completed expansions after 13000: target, artifact_id, sha256'
+        required: true
+        default: '[]'
+      resume_id:
+        description: 'Optional partial artifact ID'
+        default: '0'
+      resume_sha:
+        description: 'Optional partial ZIP SHA-256'
+        default: ''
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-pubmed-incremental-20261130')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: skku-pubmed-generic-incremental
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_incremental.py -v
+      - name: Replay chain and collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target || '14000' }}
+          EXTRA: ${{ inputs.extra || '[]' }}
+          RESUME_ID: ${{ inputs.resume_id || '0' }}
+          RESUME_SHA: ${{ inputs.resume_sha || '' }}
+        run: python skku_paper/pubmed_incremental.py --repo "$GITHUB_REPOSITORY" --target "$TARGET" --extra "$EXTRA" --resume-id "$RESUME_ID" --resume-sha "$RESUME_SHA" --out expansion
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-incremental-${{ inputs.target || '14000' }}
+          path: expansion/
+          retention-days: 14
+          if-no-files-found: warn
