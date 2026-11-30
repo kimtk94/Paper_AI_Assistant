@@ -48,11 +48,19 @@ def run(report):
     with pysam.VariantFile(VCF) as v:
         header=str(v.header)
         report["header_sha256"]=sha(header.encode())
-        require("GRCh38" in header or "hg38" in header or "Homo_sapiens_assembly38" in header,"assembly header")
+        assembly_lines=[line for line in header.splitlines() if line.startswith(("##reference=","##assembly=","##contig=<ID=chr9,","##contig=<ID=9,"))]
+        chrom="chr9" if "chr9" in v.header.contigs else "9"
+        chrom_length=v.header.contigs[chrom].length
+        report["assembly_evidence"]=dict(header_lines=assembly_lines,chr9_length=chrom_length,header_sample_count=len(v.header.samples),phase3_overlap=len(set(ids)&set(v.header.samples)),official_release="https://www.internationalgenome.org/faq/are-the-variant-calls-in-igsr-phased/",exact_file_catalog="https://filer2.niagads.org/browse_faceted_with_search.php?count=50&dataSource%5B%5D=1k_genome_phase3&genomeBuild%5B%5D=hg38&start=200",status="HOLD")
+        explicit=" ".join(assembly_lines).lower()
+        require(not any(x in explicit for x in ("grch37","hg19","hs37","b37")),"conflicting assembly metadata")
+        require(chrom_length==138394717,"GRCh38 chr9 length")
         require(len(v.header.samples)==3202,"phased panel count")
         require(set(ids)<=set(v.header.samples),"all original unrelated samples must be present")
-        chrom="chr9" if "chr9" in v.header.contigs else "9"
-        require(v.header.contigs[chrom].length==138394717,"GRCh38 chr9 length")
+        # The exact release file is independently catalogued as hg38; the
+        # chr9 length and both exact variant identities must also agree.
+        report["assembly_evidence"]["status"]="SOURCE_AND_CONTIG_MATCH_PENDING_VARIANTS"
+        report["assembly_evidence"]["explicit_grch38_header"]=any(x in explicit for x in ("grch38","hg38","hs38","assembly38"))
         recs=[];indices=[]
         for pos,rs,ref,alt in TARGETS:
             all_at=[r for r in v.fetch(chrom,pos-1,pos) if r.pos==pos and r.ref==ref and any(len(a)==1 and a in "ACGT" for a in (r.alts or ()))]
@@ -63,6 +71,7 @@ def run(report):
             require(all(len(a)==1 and a in "ACGT" for a in rec.alts),"non-SNV "+rs)
             recs.append(rec);indices.append(rec.alts.index(alt)+1)
             report["variants"].append(dict(rsid=rs,pos=pos,ref=ref,alts=list(rec.alts),target_alt=alt,record_sha256=sha(str(rec).encode())))
+        report["assembly_evidence"]["status"]="SOURCE_CONTIG_AND_VARIANTS_MATCH"
         for pop in POPS:
             members=[s for s,p in ids.items() if p==pop]
             require(len(members)>0,"empty population")
