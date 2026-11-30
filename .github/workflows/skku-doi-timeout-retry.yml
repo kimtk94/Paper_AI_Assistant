@@ -1,0 +1,31 @@
+name: SKKU DOI timeout retry
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - '.github/workflows/skku-doi-timeout-retry.yml'
+      - 'skku_paper/qc_missing_doi_retry.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retry:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-doi-timeout-retry-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_qc_missing_doi.py -v
+      - run: python skku_paper/qc_missing_doi_retry.py --repo "$GITHUB_REPOSITORY" --out qc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-doi-timeout-retry
+          path: qc/
+          retention-days: 14
+          if-no-files-found: error
