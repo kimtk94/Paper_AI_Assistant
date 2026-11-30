@@ -1,0 +1,31 @@
+name: SKKU MR distortion audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/audit_micronutrient_distortion.py'
+      - '.github/workflows/skku-mr-distortion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6
+      - name: Fetch pinned artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15343937304/zip" > source.zip && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15344886495/zip" > presso.zip
+      - run: python skku_paper/audit_micronutrient_distortion.py source.zip presso.zip distortion-audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-distortion
+          path: distortion-audit/
+          retention-days: 14
