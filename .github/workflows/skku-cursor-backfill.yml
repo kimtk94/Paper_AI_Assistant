@@ -1,10 +1,5 @@
 name: SKKU cursor checkpoint
 on:
-  pull_request:
-    paths:
-      - 'skku_paper/cursor_backfill.py'
-      - 'skku_paper/test_cursor_backfill.py'
-      - '.github/workflows/skku-cursor-backfill.yml'
   workflow_dispatch:
     inputs:
       checkpoint_artifact_id:
