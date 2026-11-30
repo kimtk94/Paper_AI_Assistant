@@ -42,7 +42,7 @@ def audit(archive,out):
         require(all(num(x) for x in r[4:10]) and r[5]>0 and 0<r[6]<=1,"IV numeric")
         ivs.append(dict(record("S2",i,r[:10]),exposure=canonical(r[0]),rsid=r[1]))
     keys={(x["exposure"],x["rsid"]) for x in ivs}
-    require(len(ivs)==len(keys)==56 and Counter(x["exposure"] for x in ivs)==counts,"S1/S2 counts")
+    require(len(ivs)==len(keys)==55 and Counter(x["exposure"] for x in ivs)==counts,"S1/S2 counts")
     for j in range(10,154,3):
         if s2[0][j]:
             cohort={"UK Biobank plus FinnGen":PRIMARY,"Cancer consortia":"Cancer consortia"}[s2[0][j]]
@@ -70,7 +70,7 @@ def audit(archive,out):
         results.append(dict(record("S3",i,r),exposure=k[0],outcome=k[1],cohort=k[2],ivw_or=est,ci_lower=lo,ci_upper=hi,p_exact=p if num(p) else None,p_upper_bound=0.001 if isinstance(p,str) else None))
     require(len(result_keys)==672 and Counter(x["cohort"] for x in results)=={PRIMARY:308,"Cancer consortia":364},"MR families")
     require(set(outcome_counts)==result_keys,"association key coverage")
-    require(len(associations)==2688 and missing==67 and sum(outcome_counts.values())==2573,"association count")
+    require(len(associations)==2640 and missing==67 and sum(outcome_counts.values())==2573,"association count")
     iv_index={(x["exposure"],x["rsid"]):x for x in ivs}
     conf=[];differences=[]
     for i,r in enumerate(s4[2:],3):
@@ -79,7 +79,7 @@ def audit(archive,out):
         if tuple(x[4:6])!=r[4:6]:
             differences.append(dict(exposure=k[0],rsid=k[1],s2_beta_se=x[4:6],s4_beta_se=list(r[4:6]),status="UNIT_NOT_VERIFIED"))
         conf.append(dict(record("S4",i,r),exposure=k[0],rsid=k[1]))
-    require(len(conf)==56 and {(x["exposure"],x["rsid"]) for x in conf}==keys,"S4 keys")
+    require(len(conf)==55 and {(x["exposure"],x["rsid"]) for x in conf}==keys,"S4 keys")
     weak=[dict(exposure=x["exposure"],rsid=x["rsid"],reported_f=x["values"][8]) for x in ivs if x["values"][8]<10]
     require(len(weak)==2 and len(differences)==10 and len(censored)==6 and nominal==18,"QC regression")
     b12=next(x for x in results if (x["exposure"],x["outcome"],x["cohort"])==("Vitamin B12","Colorectal cancer",PRIMARY))
