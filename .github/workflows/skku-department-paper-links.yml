@@ -1,0 +1,34 @@
+name: SKKU department paper evidence links
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/department_paper_links.py'
+      - '.github/workflows/skku-department-paper-links.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-department-paper-links-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/department_paper_links.py
+      - name: Retrieve pinned archives
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15355465588/zip" > pop.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15356441877/zip" > identity.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15356068862/zip" > label.zip || exit 1
+      - run: python skku_paper/department_paper_links.py --pop pop.zip --identity identity.zip --label label.zip --out audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-department-paper-links
+          path: audit/
+          if-no-files-found: error
+          retention-days: 14
