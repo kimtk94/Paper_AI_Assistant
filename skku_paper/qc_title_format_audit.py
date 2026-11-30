@@ -12,6 +12,7 @@ def normalized(text):
     # Unknown markup must not be silently flattened.
     if '<' in x or '>' in x:return None
     x=' '.join(x.casefold().split())
+    x=re.sub(r' +([,;:.!?])',r'\1',x)
     return x[:-1].rstrip() if x.endswith('.') else x
 def equivalent(a,b):
     x,y=normalized(a),normalized(b)
