@@ -1,8 +1,5 @@
 name: SKKU PubMed scaleout to 4040
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/skku-pubmed-resume-3000.yml'
   workflow_dispatch:
 permissions:
   contents: read
