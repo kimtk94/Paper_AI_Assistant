@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-11-30",
+  "pmid": "39991798",
+  "doi": "10.1002/alz.14553",
+  "pmcid": "PMC11848548",
+  "status": "METHODS_VERIFIED",
+  "scope": "Selected PDF text sections 2.1-2.4, results, limitations, data availability; screenshot fetch failed; no supplementary review",
+  "source": "https://doi.org/10.1002/alz.14553",
+  "screen_sha256": "c275b5016b2f7c3e10ee98a3d47dc8a8969145382188feba8237839111a32c15",
+  "faculty": {
+    "name": "Hong-Hee Won",
+    "orcid": "0000-0001-5719-0552",
+    "role": "corresponding author",
+    "affiliation": "Department of Digital Health, SAIHST, Sungkyunkwan University; Samsung Genome Institute, Samsung Medical Center",
+    "evidence": "PDF first page and ORCID section"
+  },
+  "reported": {
+    "eas_gwas_studies": 7,
+    "eas_loci": 26,
+    "eas_gene_set": 32,
+    "eur_gene_set": 76,
+    "eqtl_donors": 424,
+    "peak_link_donors": 92,
+    "deg_donors": 427,
+    "deg_cells_approx": 2300000,
+    "sea_ad_cells_approx": 1700000
+  },
+  "methods": [
+    {
+      "name": "Lead SNP lookup in cell-type eQTL",
+      "section": "2.1",
+      "cohort": "ROSMAP",
+      "ancestry": "European"
+    },
+    {
+      "name": "Lead SNP overlap with linked open chromatin peaks",
+      "section": "2.1",
+      "cohort": "ROSMAP",
+      "ancestry": "European"
+    },
+    {
+      "name": "Cell-type DEG secondary analysis",
+      "section": "2.3",
+      "upstream_method": "muscat donor-by-cell-type pseudobulk; FDR; DecontX/RUVr adjusted lists"
+    },
+    {
+      "name": "SEA-AD expression trajectory lookup",
+      "section": "2.3"
+    },
+    {
+      "name": "STRING network and Enrichr pathway analysis",
+      "section": "2.4",
+      "string_version": "12.0"
+    },
+    {
+      "name": "GSEA of pathology-associated ranked DEG log fold changes",
+      "section": "2.4"
+    }
+  ],
+  "datasets": [
+    {
+      "name": "ROSMAP cell-type eQTL",
+      "url": "https://vmenon.shinyapps.io/rosmap_snrnasequencing_eqtl/",
+      "access": "PUBLIC_PORTAL_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "ROSMAP snRNA/snATAC peak-to-gene links",
+      "url": "https://doi.org/10.1002/alz.14553",
+      "access": "REFERENCED_SOURCE_ACCESS_NOT_VERIFIED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "ROSMAP-MIT AD/Aging Brain Atlas DEG results",
+      "url": "https://compbio.mit.edu/ad_aging_brain/",
+      "access": "PUBLIC_PORTAL_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "SEA-AD atlas analysis results",
+      "url": "https://portal.brain-map.org/explore/seattle-alzheimers-disease",
+      "access": "PUBLIC_PORTAL_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    }
+  ],
+  "limitations": [
+    "EAS GWAS lower power than EUR",
+    "Functional eQTL and peak links derived from European data",
+    "Lead SNP lookup is not formal colocalization or proof of causality",
+    "ROSMAP-derived inputs cannot be assumed independent",
+    "Full supplementary material and code not verified"
+  ],
+  "followup": [
+    "Use ancestry-matched LD and QTL when available",
+    "Separate shared-signal coloc from lead-SNP lookup",
+    "Check donor overlap and donor-level inference"
+  ],
+  "code_execution": "NOT_VERIFIED",
+  "score": null,
+  "detail_complete": false,
+  "production_promoted": false
+}
