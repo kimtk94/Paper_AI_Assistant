@@ -1,0 +1,34 @@
+name: SKKU artifact recovery audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/verify_recovery_archives.py'
+      - '.github/workflows/skku-artifact-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p recovery
+          for id in 15324472840 15324044743 15336101111; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "recovery/$id.zip" || exit 1
+          done
+      - name: Verify independently restored data
+        run: python skku_paper/verify_recovery_archives.py recovery > recovery-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-recovery-audit
+          path: recovery-report.json
+          retention-days: 14
