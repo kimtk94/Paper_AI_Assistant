@@ -1,5 +1,5 @@
 import unittest
-from pubmed_incremental import validate_chain,plan_next,date_rows,FIXED
+from pubmed_incremental import validate_chain,plan_next,date_rows,FIXED,plan_for_target,POPULATION
 
 class IncrementalTests(unittest.TestCase):
     def test_fixed(self):
@@ -20,3 +20,16 @@ class IncrementalTests(unittest.TestCase):
         self.assertEqual(len(plan_next({str(i):[] for i in range(174)},set(),174)),174)
     def test_book_hold(self):
         self.assertEqual(date_rows([{"pmid":"1","record_status":"BOOK_METADATA_HOLD","backfill_status":"HOLD_UNSUPPORTED_RECORD"}])[0]["date_status"],"HOLD_UNSUPPORTED_RECORD")
+
+    def test_final_catalog_only_alias(self):
+        rows={str(i):[] for i in range(1,POPULATION+1)}
+        fetched={str(i) for i in range(1,POPULATION-173)}
+        excluded=fetched|{str(POPULATION),str(POPULATION-1),"99999999"}
+        with self.assertRaises(ValueError):plan_next(rows,excluded,174)
+        final=plan_for_target(rows,excluded,fetched,POPULATION)
+        self.assertEqual(len(final),174)
+        self.assertEqual(set(final),set(rows)-fetched)
+        self.assertIn(str(POPULATION),final)
+    def test_prior_plan_unchanged(self):
+        rows={str(i):[] for i in range(1,1100)}
+        self.assertEqual(plan_for_target(rows,{"1","2"},{"1"},11),plan_next(rows,{"1","2"},10))
