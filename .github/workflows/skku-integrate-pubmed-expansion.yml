@@ -1,0 +1,37 @@
+name: SKKU integrate PubMed 10000
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/integrate_pubmed_expansion.py'
+      - '.github/workflows/skku-integrate-pubmed-expansion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch immutable input archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323758009/zip" > staging559.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324472840/zip" > baseline.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324044743/zip" > catalog.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15337358300/zip" > expansion.zip
+      - name: Replay and integrate without external API calls
+        run: python skku_paper/integrate_pubmed_expansion.py --membership membership.zip --staging559 staging559.zip --baseline baseline.zip --catalog catalog.zip --expansion expansion.zip --out staging
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-staging-9988
+          path: staging/
+          retention-days: 14
+          if-no-files-found: warn
