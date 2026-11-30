@@ -1,0 +1,66 @@
+name: SKKU STROBE MR reporting audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/strobe_mr_review_37605270.json'
+      - '.github/workflows/skku-mr-strobe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned integrated evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15344808307/zip" > source.zip
+      - name: Validate review and try author supplement retrieval
+        run: |
+          python3 - <<'PY'
+          import collections,hashlib,io,json,urllib.request,zipfile,xml.etree.ElementTree as ET
+          from pathlib import Path
+          def require(ok,msg):
+              if not ok: raise ValueError(msg)
+          raw=Path('source.zip').read_bytes()
+          require(hashlib.sha256(raw).hexdigest()=='88fa4bc246c9cae731aca16b3c3b2ee5eba2a83243d448eb3a7936f4c24e1082','archive hash')
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              require(z.testzip() is None,'CRC')
+              prior=json.loads(z.read('quality_review.json'))
+          d=json.loads(Path('skku_paper/strobe_mr_review_37605270.json').read_text())
+          require((d['pmid'],d['doi'])==(prior['pmid'],prior['doi']),'identity')
+          require([x['id'] for x in d['items']]==list(range(1,21)),'20 items')
+          require(all(x['locator'] and x['evidence'] for x in d['items']),'evidence')
+          counts=collections.Counter(x['status'] for x in d['items'])
+          require(counts=={'REPORTED':9,'PARTIAL':11},'status counts')
+          require(d['score'] is None and not d['subitem_review_complete'] and not d['global_novelty_verified'] and not d['independent_gwas_reproduced'] and not d['production_promoted'],'claim boundary')
+          out=Path('strobe-audit');out.mkdir()
+          (out/'review.json').write_text(json.dumps(d,indent=2)+'\n')
+          rep=dict(status='PROVISIONAL_REPORTING_AUDIT_PASS',counts=dict(counts),author_checklist_status='NOT_VERIFIED',author_checklist_content_reviewed=False,score=None,subitem_review_complete=False)
+          limit=25*1024*1024
+          try:
+              req=urllib.request.Request(d['author_checklist_url'],headers={'User-Agent':'SKKU-Paper-research/1.0'})
+              with urllib.request.urlopen(req,timeout=35) as response: b=response.read(limit+1)
+              require(len(b)<=limit,'download size')
+              with zipfile.ZipFile(io.BytesIO(b)) as z:
+                  require(sum(i.file_size for i in z.infolist())<=100*1024*1024,'expanded size')
+                  require(z.testzip() is None,'DOCX CRC')
+                  root=ET.fromstring(z.read('word/document.xml'))
+                  ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+                  tables=len(root.findall('.//w:tbl',ns))
+                  require(tables>0,'no tables')
+              (out/'author_supplement.docx').write_bytes(b)
+              rep.update(author_checklist_status='DOCX_STRUCTURE_VERIFIED',author_checklist_sha256=hashlib.sha256(b).hexdigest(),author_checklist_bytes=len(b),table_count=tables)
+          except Exception as e:
+              rep.update(author_checklist_status='HOLD',retrieval_error_type=type(e).__name__)
+          (out/'report.json').write_text(json.dumps(rep,indent=2)+'\n')
+          print(json.dumps(rep,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-strobe-mr-review
+          path: strobe-audit/
+          retention-days: 14
