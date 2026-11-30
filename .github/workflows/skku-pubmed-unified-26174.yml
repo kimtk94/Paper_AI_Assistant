@@ -1,0 +1,35 @@
+name: SKKU PubMed unified 26174 staging
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - '.github/workflows/skku-pubmed-unified-26174.yml'
+      - 'skku_paper/unified_pubmed_population.py'
+      - 'skku_paper/test_unified_pubmed_population.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-unified-population-staging
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-pubmed-unified-26174-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_unified_pubmed_population.py -v
+      - run: python skku_paper/unified_pubmed_population.py --repo "$GITHUB_REPOSITORY" --out unified
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-unified-26174
+          path: unified/
+          retention-days: 14
+          if-no-files-found: error
