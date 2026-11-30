@@ -1,0 +1,59 @@
+{
+  "checked": "2026-11-30",
+  "preprint": {
+    "pmid": "40093234",
+    "doi": "10.1101/2025.03.06.25323424"
+  },
+  "published": {
+    "pmid": "41857317",
+    "doi": "10.1038/s41588-026-02541-x",
+    "date": "2026-03-19"
+  },
+  "correction": {
+    "doi": "10.1038/s41588-026-02581-3",
+    "date": "2026-04-07"
+  },
+  "ancestry": "EUR",
+  "donors_reported": 983,
+  "nuclei_reported": 5800000,
+  "cohorts": 4,
+  "sources": [
+    "https://pubmed.ncbi.nlm.nih.gov/40093234/",
+    "https://pubmed.ncbi.nlm.nih.gov/41857317/",
+    "https://www.nature.com/articles/s41588-026-02541-x",
+    "https://singlebrain.nygenome.org/downloads/"
+  ],
+  "records": {
+    "14908182": "cis-eQTL",
+    "15860673": "significant trans-eQTL",
+    "15860973": "SAIGE-QTL",
+    "16051904": "disease/sex-specific eQTL"
+  },
+  "competitors": [
+    {
+      "pmid": "42003665",
+      "risk": "HIGH",
+      "scope": "brain cell eQTL and five stroke phenotypes"
+    },
+    {
+      "pmid": "42033474",
+      "risk": "HIGH",
+      "scope": "early-onset stroke neurovascular unit MR"
+    },
+    {
+      "pmid": "42911303",
+      "risk": "HIGH",
+      "scope": "proteome MR replication and vascular cell expression"
+    },
+    {
+      "doi": "10.1186/s12920-026-02504-5",
+      "risk": "HIGH",
+      "scope": "HEBP1 multiomics MR and single-cell"
+    }
+  ],
+  "limitations": [
+    "EUR resource not independent EAS replication",
+    "Genome build and effect allele must be verified per file",
+    "No direct data or novelty claim"
+  ]
+}
