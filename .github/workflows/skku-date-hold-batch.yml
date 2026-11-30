@@ -1,0 +1,41 @@
+name: SKKU bounded date-hold evidence
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'skku_paper/qc_date_hold_batch.py'
+      - '.github/workflows/skku-date-hold-batch.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-date-hold-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  batch:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-date-hold-batch-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile
+        run: python -m py_compile skku_paper/qc_date_hold_batch.py
+      - name: Retrieve pinned overlay
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15354086746/zip" > base.zip
+      - name: Retrieve pinned first checkpoint
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15354356243/zip" > prior.zip
+      - name: Replay checkpoint and collect only 25 new records
+        run: python skku_paper/qc_date_hold_batch.py --base base.zip --out date-evidence --batch-size 25 --prior prior.zip --prior-sha256 a72daf696b16729bf17e72a070780a9dfa195561269779d7ce22f3eec50a7a50
+      - name: Preserve evidence and checkpoint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skku-date-hold-batch
+          path: date-evidence/
+          if-no-files-found: error
+          retention-days: 14
