@@ -1,0 +1,35 @@
+name: SKKU QC remaining affiliation
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - '.github/workflows/skku-qc-affiliation-remaining.yml'
+      - 'skku_paper/qc_affiliation_remaining.py'
+      - 'skku_paper/test_qc_affiliation_remaining.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-qc-affiliation-remaining
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-qc-affiliation-remaining-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p 'test_qc_affiliation_remaining.py' -v
+      - run: python skku_paper/qc_affiliation_remaining.py --repo "$GITHUB_REPOSITORY" --out qc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-qc-affiliation-remaining
+          path: qc/
+          retention-days: 14
+          if-no-files-found: error
