@@ -1,0 +1,42 @@
+name: SKKU 94-record QC overlay replay
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'skku_paper/qc_overlay_94.py'
+      - '.github/workflows/skku-qc-overlay-94.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-overlay-94-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  replay:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-qc-overlay-94-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile and check fail-closed guard
+        run: |
+          python -m py_compile skku_paper/qc_overlay_94.py || exit 1
+          PYTHONPATH=skku_paper python -c "from qc_overlay_94 import check; check(True, 'ok'); exec('try:\n check(False, \'guard\')\nexcept ValueError:\n pass\nelse:\n raise RuntimeError(\'guard failed\')')"
+      - name: Retrieve immutable inputs
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15352720356/zip" > base.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15352488179/zip" > retry.zip || exit 1
+      - name: Replay overlay
+        run: python skku_paper/qc_overlay_94.py base.zip retry.zip overlay
+      - name: Upload verified output
+        uses: actions/upload-artifact@v4
+        with:
+          name: skku-qc-overlay-94
+          path: overlay/
+          if-no-files-found: error
+          retention-days: 14
