@@ -1,0 +1,34 @@
+name: SKKU final date source retry
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/qc_date_exception_last_retry.py'
+      - '.github/workflows/skku-date-exception-last-retry.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retry:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-last-date-source-retry-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/qc_date_exception_last_retry.py
+      - name: Retrieve immutable source and previous response archive
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15355465588/zip" > base.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15355523749/zip" > prior.zip || exit 1
+      - run: python skku_paper/qc_date_exception_last_retry.py --base base.zip --prior prior.zip --out retry
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-date-exception-last-retry
+          path: retry/
+          retention-days: 14
+          if-no-files-found: error
