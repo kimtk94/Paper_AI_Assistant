@@ -1,0 +1,29 @@
+name: SKKU SingleBrain ABO allele-specific LD
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/singlebrain_abo_allele_ld.py'
+      - '.github/workflows/skku-singlebrain-abo-allele-ld.yml'
+permissions:
+  contents: read
+jobs:
+  allele_ld:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-singlebrain-abo-furin-ld-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check pysam==0.23.3
+      - run: python -m py_compile skku_paper/singlebrain_abo_allele_ld.py
+      - run: python skku_paper/singlebrain_abo_allele_ld.py --self-test
+      - run: timeout 180s python skku_paper/singlebrain_abo_allele_ld.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-singlebrain-abo-allele-ld
+          path: ld_allele_audit/report.json
+          if-no-files-found: warn
+          retention-days: 14
