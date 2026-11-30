@@ -1,0 +1,26 @@
+name: SKKU MR source precision audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/audit_micronutrient_source_rounding.py'
+      - '.github/workflows/skku-mr-source-rounding.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned strength evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15345922234/zip" > strength.zip
+      - run: python3 skku_paper/audit_micronutrient_source_rounding.py strength.zip source-rounding
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-source-rounding
+          path: source-rounding/
+          retention-days: 14
