@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-11-30",
+  "pmid": "37605270",
+  "doi": "10.1186/s12916-023-03018-y",
+  "pmcid": "PMC10441703",
+  "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+  "status": "METHODS_VERIFIED",
+  "scope": "Publisher main-text Methods, Results, Discussion and Data Availability; supplement and code not verified",
+  "screen_sha256": "c275b5016b2f7c3e10ee98a3d47dc8a8969145382188feba8237839111a32c15",
+  "design": {
+    "ancestry": "European",
+    "exposures": 14,
+    "primary_outcomes": 22,
+    "consortium_major_outcomes": 6,
+    "consortium_subsets": 20,
+    "primary_tests": 308,
+    "total_tests": 672,
+    "max_n": 940633,
+    "max_cases": 133384
+  },
+  "instruments": {
+    "p_lt": 5e-8,
+    "maf_gt": 0.01,
+    "ld_r2_lt": 0.001,
+    "clump_window_reported_bp": 10000,
+    "clump_window_code_verification": "NOT_VERIFIED",
+    "ld_reference": "1000 Genomes European",
+    "proxy_r2_gt": 0.8,
+    "palindromic_maf_gt": 0.42,
+    "reported_f_range": [
+      11.3,
+      544
+    ],
+    "reported_iv_count_range": [
+      1,
+      9
+    ]
+  },
+  "methods": [
+    "Two-sample MR",
+    "METAL meta-analysis",
+    "random-effects IVW",
+    "Wald ratio for single IV",
+    "weighted median",
+    "MR-Egger and intercept",
+    "MR-PRESSO",
+    "Cochran Q and I2",
+    "power and minimum detectable OR",
+    "IV association with cancer risk factors"
+  ],
+  "software": {
+    "R": "4.0.5",
+    "packages": [
+      "TwoSampleMR",
+      "MRPRESSO"
+    ],
+    "package_versions": "UNKNOWN"
+  },
+  "multiple_testing": {
+    "alpha": 0.05,
+    "reported_exposure_threshold": 0.0036,
+    "reported_primary_pair_threshold": 0.00016,
+    "primary_family": 308,
+    "all_tests_threshold_not_reported": true
+  },
+  "reported_results": {
+    "primary_nominal": 18,
+    "primary_bonferroni": 2,
+    "magnesium_breast": {
+      "primary_or": 1.281,
+      "ci": [
+        1.151,
+        1.426
+      ],
+      "consortium_or": 1.235,
+      "consortium_ci": [
+        1.14,
+        1.338
+      ]
+    },
+    "b12_colorectal": {
+      "primary_or": 1.22,
+      "ci_lower": 1.107,
+      "ci_upper_abstract": 1.345,
+      "ci_upper_results": 1.365,
+      "ci_status": "SOURCE_CONFLICT",
+      "consortium_or": 1.115,
+      "consortium_ci": [
+        1.016,
+        1.223
+      ],
+      "consortium_p": 0.0213
+    }
+  },
+  "datasets": [
+    {
+      "name": "UKB Lee Lab or Neale Lab",
+      "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "FinnGen R9",
+      "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "BCAC",
+      "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "GECCO meta-analysis",
+      "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "TRICL-ILCCO",
+      "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "OCAC",
+      "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "PRACTICAL",
+      "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    },
+    {
+      "name": "Micronutrient GWAS (14 exposures; Supplementary Table S1)",
+      "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED",
+      "accession": "UNKNOWN"
+    }
+  ],
+  "limitations": [
+    "Few instruments and unavailable pleiotropy tests for some exposures",
+    "Limited power for small effects",
+    "Full exposure statistics often unavailable: no bidirectional MR",
+    "Potential collider bias from covariate-adjusted exposure GWAS",
+    "EUR-only and no sex-stratified MR",
+    "No nonlinear MR",
+    "Cohort overlap across discovery and consortium analyses not independently audited",
+    "MR-Egger needs InSIDE and adequate instrument strength; not generally robust merely because most IVs invalid"
+  ],
+  "followup": [
+    "Pin actual clump units and LD panel in code",
+    "Pre-register testing family and report adjusted p-values",
+    "Audit sample overlap and power",
+    "Keep inconsistent reported CI on hold until supplement verified"
+  ],
+  "code_execution": "NOT_VERIFIED",
+  "score": null,
+  "detail_complete": false,
+  "production_promoted": false
+}

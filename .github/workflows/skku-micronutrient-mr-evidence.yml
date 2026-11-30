@@ -1,0 +1,61 @@
+name: SKKU micronutrient MR evidence audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/micronutrient_mr_evidence_37605270.json'
+      - '.github/workflows/skku-micronutrient-mr-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned screen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15339865345/zip" > screen.zip
+      - name: Audit evidence and uncertainty
+        run: |
+          python - <<'PY'
+          import hashlib,json,zipfile
+          from pathlib import Path
+          def require(ok,msg):
+              if not ok: raise ValueError(msg)
+          s=json.loads(Path('skku_paper/micronutrient_mr_evidence_37605270.json').read_text())
+          require(hashlib.sha256(Path('screen.zip').read_bytes()).hexdigest()==s['screen_sha256'],'archive hash')
+          with zipfile.ZipFile('screen.zip') as z:
+              require(z.testzip() is None,'CRC')
+              raw=z.read('screen.jsonl')
+              require(hashlib.sha256(raw).hexdigest()==json.loads(z.read('report.json'))['screen_sha256'],'inner digest')
+          rows=[json.loads(x) for x in raw.splitlines()]
+          m=[r for r in rows if r['pmid']==s['pmid']]
+          require(len(m)==1 and m[0]['doi']==s['doi'] and m[0]['kind']=='ARTICLE','identity')
+          d=s['design']
+          require(d['exposures']*d['primary_outcomes']==d['primary_tests']==308,'primary family')
+          require(d['exposures']*(d['primary_outcomes']+d['consortium_major_outcomes']+d['consortium_subsets'])==d['total_tests']==672,'total family')
+          t=s['multiple_testing']
+          require(t['primary_family']==308 and round(t['alpha']/308,5)==t['reported_primary_pair_threshold'] and round(t['alpha']/14,4)==t['reported_exposure_threshold'],'rounding')
+          b=s['reported_results']['b12_colorectal']
+          require(b['ci_upper_abstract']!=b['ci_upper_results'] and b['ci_status']=='SOURCE_CONFLICT','CI uncertainty')
+          require(s['instruments']['clump_window_reported_bp']==10000 and s['instruments']['clump_window_code_verification']=='NOT_VERIFIED','units boundary')
+          require(s['status']=='METHODS_VERIFIED' and s['score'] is None and not s['detail_complete'] and not s['production_promoted'],'review boundary')
+          require(len(s['datasets'])==8 and all(x['actual_access']=='NOT_VERIFIED' for x in s['datasets']) and s['code_execution']=='NOT_VERIFIED','access boundary')
+          out=Path('micronutrient-mr-audit')
+          out.mkdir()
+          (out/'evidence.json').write_text(json.dumps(s,indent=2)+'\n')
+          result=dict(status='OFFLINE_EVIDENCE_AUDIT_PASS',matched_staging_records=1,methods_reviewed=1,method_records=len(s['methods']),dataset_source_groups=8,source_conflicts=1,unit_verification_pending=1,data_access_verified=0,reproduced=0,live_source_check_in_ci=False,production_promoted=False)
+          (out/'report.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(result)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-micronutrient-mr-evidence
+          path: micronutrient-mr-audit/
+          retention-days: 14
