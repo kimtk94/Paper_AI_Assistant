@@ -1,0 +1,26 @@
+name: SKKU authenticated Drive recovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  drive-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_drive_recovery.py -v
+      - run: python -m pip install 'google-auth[requests]==2.38.0'
+      - name: Recover from Drive only
+        env:
+          SKKU_DRIVE_READ_SERVICE_ACCOUNT_JSON: ${{ secrets.SKKU_DRIVE_READ_SERVICE_ACCOUNT_JSON }}
+          SKKU_DRIVE_RECOVERY_FILE_MAP: ${{ secrets.SKKU_DRIVE_RECOVERY_FILE_MAP }}
+        run: python skku_paper/drive_recovery.py > drive-recovery-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-drive-recovery-report
+          path: drive-recovery-report.json
+          retention-days: 14
