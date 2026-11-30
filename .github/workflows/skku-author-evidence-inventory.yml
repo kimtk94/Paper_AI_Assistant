@@ -1,0 +1,31 @@
+name: SKKU author evidence inventory
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/author_evidence_inventory.py'
+      - 'skku_paper/test_author_evidence_inventory.py'
+      - '.github/workflows/skku-author-evidence-inventory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  author-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_author_evidence_inventory.py -v
+      - name: Fetch pinned date QC staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15338515885/zip" > staging.zip
+      - run: python skku_paper/author_evidence_inventory.py --archive staging.zip --out evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-author-evidence-9988
+          path: evidence/
+          retention-days: 14
