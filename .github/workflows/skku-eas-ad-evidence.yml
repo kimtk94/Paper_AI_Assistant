@@ -1,0 +1,56 @@
+name: SKKU East Asian AD evidence audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/eas_ad_evidence_39991798.json'
+      - '.github/workflows/skku-eas-ad-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned screen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15339865345/zip" > screen.zip
+      - name: Validate evidence lineage and status
+        run: |
+          python - <<'PY'
+          import hashlib,json,zipfile
+          from pathlib import Path
+          def require(ok,msg):
+              if not ok: raise ValueError(msg)
+          seed=json.loads(Path('skku_paper/eas_ad_evidence_39991798.json').read_text())
+          require(hashlib.sha256(Path('screen.zip').read_bytes()).hexdigest()==seed['screen_sha256'],'archive hash')
+          with zipfile.ZipFile('screen.zip') as z:
+              require(z.testzip() is None,'CRC')
+              raw=z.read('screen.jsonl')
+              require(hashlib.sha256(raw).hexdigest()==json.loads(z.read('report.json'))['screen_sha256'],'inner digest')
+          rows=[json.loads(x) for x in raw.splitlines()]
+          m=[r for r in rows if r['pmid']==seed['pmid']]
+          require(len(m)==1 and m[0]['doi']==seed['doi'] and m[0]['kind']=='ARTICLE','identity')
+          require(seed['status']=='METHODS_VERIFIED' and seed['score'] is None and not seed['detail_complete'] and not seed['production_promoted'],'review boundary')
+          require(seed['faculty']['orcid']=='0000-0001-5719-0552','faculty anchor')
+          require(len(seed['methods'])==6 and len(seed['datasets'])==4,'record counts')
+          require(all(x['actual_access']=='NOT_VERIFIED' for x in seed['datasets']) and seed['code_execution']=='NOT_VERIFIED','access boundary')
+          require(all(x['ancestry']=='European' for x in seed['methods'][:2]),'functional ancestry boundary')
+          out=Path('eas-ad-audit')
+          out.mkdir()
+          (out/'evidence.json').write_text(json.dumps(seed,indent=2)+'\n')
+          result=dict(status='OFFLINE_EVIDENCE_AUDIT_PASS',matched_staging_records=1,methods_reviewed=1,method_records=6,datasets_documented=4,data_access_verified=0,reproduced=0,live_source_check_in_ci=False,production_promoted=False)
+          (out/'report.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(result)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-eas-ad-evidence
+          path: eas-ad-audit/
+          retention-days: 14
