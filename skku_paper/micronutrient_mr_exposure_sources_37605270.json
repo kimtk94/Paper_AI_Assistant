@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "pmid": "37605270",
+  "doi": "10.1186/s12916-023-03018-y",
+  "review_date": "2026-11-30",
+  "parent_evidence": "skku_paper/micronutrient_mr_followup_37605270.json",
+  "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+  "supplement": {
+    "publisher_url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1186%2Fs12916-023-03018-y/MediaObjects/12916_2023_3018_MOESM2_ESM.xlsx",
+    "europe_pmc_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10441703/supplementaryFiles",
+    "filename": "12916_2023_3018_MOESM2_ESM.xlsx",
+    "publisher_interactive_attempt": "CACHE_MISS",
+    "status": "NOT_VERIFIED",
+    "expected_tables": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ]
+  },
+  "exposures": [
+    {
+      "trait": "Vitamin B12",
+      "reference_number": 33,
+      "source_pmid": "23754956",
+      "source_doi": "10.1371/journal.pgen.1003530",
+      "source_url": "https://journals.plos.org/plosgenetics/article?id=10.1371/journal.pgen.1003530",
+      "source_n_max": 45576,
+      "ancestry": "Icelandic and Danish",
+      "source_significant_loci": 11,
+      "mr_reported_iv_count": 7,
+      "candidate_variants": [
+        {
+          "rsid": "rs12272669",
+          "gene": "MMACHC",
+          "source_maf": 0.0022,
+          "maf_screen": "BELOW_0.01_IN_SOURCE_NOT_MR_REFERENCE"
+        },
+        {
+          "rsid": "rs34324219",
+          "gene": "TCN1"
+        },
+        {
+          "rsid": "rs778805",
+          "gene": "FUT6"
+        }
+      ],
+      "gwas_accession": "UNKNOWN",
+      "exact_mr_iv_match": "NOT_VERIFIED",
+      "full_summary_statistics_access": "NOT_VERIFIED"
+    },
+    {
+      "trait": "Magnesium",
+      "reference_number": 38,
+      "source_pmid": "20700443",
+      "source_doi": "10.1371/journal.pgen.1001045",
+      "source_url": "https://journals.plos.org/plosgenetics/article?id=10.1371/journal.pgen.1001045",
+      "discovery_n": 15366,
+      "replication_n": 8463,
+      "source_n_max": 23829,
+      "ancestry": "European",
+      "source_significant_loci": 6,
+      "mr_reported_iv_count": 6,
+      "candidate_variants": [
+        {
+          "rsid": "rs3925584",
+          "gene": "DCDC5",
+          "other_trait": "eGFR"
+        },
+        {
+          "rsid": "rs13146355",
+          "gene": "SHROOM3",
+          "other_trait": "eGFR"
+        },
+        {
+          "rsid": "rs4072037",
+          "gene": "MUC1",
+          "other_trait": "fasting glucose and BMD"
+        },
+        {
+          "rsid": "rs11144134",
+          "gene": "TRPM6",
+          "other_trait": "BMD"
+        }
+      ],
+      "gwas_accession": "UNKNOWN",
+      "exact_mr_iv_match": "NOT_VERIFIED",
+      "full_summary_statistics_access": "NOT_VERIFIED"
+    }
+  ],
+  "status": "METHODS_VERIFIED",
+  "score": null,
+  "detail_complete": false,
+  "production_promoted": false,
+  "reproduced": false
+}
