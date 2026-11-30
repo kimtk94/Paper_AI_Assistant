@@ -1,0 +1,35 @@
+name: SKKU archived title formatting audit
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'skku_paper/qc_title_format_audit.py'
+      - 'skku_paper/test_qc_title_format_audit.py'
+      - '.github/workflows/skku-title-format-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-title-format-audit-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_qc_title_format_audit.py -v
+      - name: Retrieve archived inputs
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15354086746/zip" > base.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15353789506/zip" > prior.zip || exit 1
+      - run: python skku_paper/qc_title_format_audit.py --base base.zip --checkpoint prior.zip --out audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-title-format-audit
+          path: audit/
+          if-no-files-found: error
+          retention-days: 14
