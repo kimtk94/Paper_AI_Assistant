@@ -31,7 +31,7 @@ FIXED = [
 POPULATION=26174
 
 def validate_chain(extra):
-    require(isinstance(extra,list) and len(extra)<=13,"bounded manifest")
+    require(isinstance(extra,list) and len(extra)<=14,"bounded manifest")
     chain=FIXED+extra
     ids={x[1] for x in BASELINE}
     total=10000
@@ -47,6 +47,15 @@ def plan_next(rows, excluded, limit):
     plan=sorted(set(rows)-set(excluded),key=sortkey)[:limit]
     require(0<limit<=1000 and len(plan)==limit and not set(plan)&set(excluded),"plan coverage")
     return plan
+
+def plan_for_target(rows, excluded, fetched, target):
+    require(set(fetched)<=set(rows) and set(fetched)<=set(excluded),"fetched membership")
+    if target==POPULATION:
+        # Catalog-only PMIDs are not evidence of PubMed EFetch. Preserve historical
+        # plans for prior replay; reconcile these aliases only in the final batch.
+        require(len(rows)==POPULATION,"pinned population count")
+        return plan_next(rows,fetched,target-len(fetched))
+    return plan_next(rows,excluded,target-len(fetched))
 
 def date_rows(records):
     result=[]
@@ -68,7 +77,7 @@ def download(repo,artifact_id,digest,path):
     require(file_sha(path)==digest,"download digest")
 
 def replay(archive,digest,rows,excluded,old_dois,fetched,target,expected_scope=None,partial=False):
-    plan=plan_next(rows,excluded,target-len(fetched))
+    plan=plan_for_target(rows,excluded,fetched,target)
     with checked_zip(archive,digest) as z,tempfile.TemporaryDirectory() as tmp:
         r=json.loads(z.read("report.json"))
         require(r["status"]==("CHECKPOINT_PARTIAL" if partial else "SCALEOUT_COMPLETE_STAGING") and r["production_promoted"] is False,"prior state")
@@ -110,7 +119,7 @@ def run(a):
                 p.unlink()
             target=min(len(fetched)+1000,POPULATION)
             require(a.target==target and target>len(fetched),"target mismatch or complete")
-            plan=plan_next(rows,excluded,target-len(fetched))
+            plan=plan_for_target(rows,excluded,fetched,target)
             scope={"prior_chain":chain,"prior_fetched":len(fetched),"target":target,"plan_sha":sha(dump(plan).encode()),"batch_size":BATCH,"membership_archive_sha":BASELINE[0][2]}
             before=0
             if a.resume_id:
