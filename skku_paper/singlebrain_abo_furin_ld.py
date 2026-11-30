@@ -23,8 +23,12 @@ def save_query(out,name,path):
 def reference(out,v):
     obj,meta=save_query(out,v['rsid'],'/variation/human/'+v['rsid'])
     check(obj['name']==v['rsid'],'rsID identity')
-    matches=[m for m in obj['mappings'] if m.get('assembly_name')=='GRCh38' and str(m.get('seq_region_name'))==str(v['chr']) and m.get('start')==m.get('end')==v['pos'] and m.get('strand')==1 and m.get('allele_string','').split('/')==[v['ref'],v['alt']]]
-    check(len(matches)==1,'no unique exact forward GRCh38 biallelic reference')
+    expected=dict(assembly_name='GRCh38',seq_region_name=str(v['chr']),start=v['pos'],end=v['pos'],strand=1,allele_string=v['ref']+'/'+v['alt'])
+    observed=[{k:m.get(k) for k in expected} for m in obj['mappings'] if m.get('assembly_name')=='GRCh38']
+    for m in observed:m['seq_region_name']=str(m['seq_region_name'])
+    matches=[m for m in observed if m==expected]
+    if len(matches)!=1:
+        return dict(status='HOLD_REFERENCE_MISMATCH',expected=expected,observed=observed,field_mismatches=[[k for k in expected if m[k]!=expected[k]] for m in observed],exact_matches=len(matches),**meta)
     return dict(status='REFERENCE_MATCH',mapping=matches[0],**meta)
 def pair(out,a,b,pop):
     name='1000GENOMES:phase_3:'+pop
