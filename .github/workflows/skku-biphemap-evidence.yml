@@ -1,0 +1,59 @@
+name: SKKU biPheMap evidence audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/biphemap_methods_35987940.json'
+      - '.github/workflows/skku-biphemap-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned screen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15339865345/zip" > screen.zip
+      - name: Check evidence and lineage
+        run: |
+          python - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          def require(ok, reason):
+              if not ok:
+                  raise ValueError(reason)
+          seed = json.loads(Path('skku_paper/biphemap_methods_35987940.json').read_text())
+          require(hashlib.sha256(Path('screen.zip').read_bytes()).hexdigest() == seed['screen_sha256'], 'archive hash')
+          with zipfile.ZipFile('screen.zip') as z:
+              require(z.testzip() is None, 'archive CRC')
+              manifest = json.loads(z.read('report.json'))
+              raw = z.read('screen.jsonl')
+              require(hashlib.sha256(raw).hexdigest() == manifest['screen_sha256'], 'inner digest')
+              rows = [json.loads(x) for x in raw.splitlines()]
+          require(len(rows) == 19 and manifest['abstracts_screened'] == 17, 'scope')
+          match = [r for r in rows if r['pmid'] == seed['pmid']]
+          require(len(match) == 1 and match[0]['doi'] == seed['doi'] and match[0]['kind'] == 'ARTICLE', 'identity')
+          r = seed['reported_results']
+          require(r['neale_phenotypes_retained'] + r['saige_phenotypes_retained'] == r['phenotypes'], 'phenotype count')
+          require(seed['methods']['colocalization']['pph4_min'] == 0.8, 'threshold')
+          require(seed['score'] is None and not seed['detail_complete'] and not seed['production_promoted'], 'premature promotion')
+          require(seed['code_execution'] == 'NOT_VERIFIED' and all(d['actual_access'] == 'NOT_VERIFIED' for d in seed['datasets']), 'access claims')
+          require(any(d['access'] == 'ORIGINAL_VERSION_UNAVAILABLE_AS_REPORTED' for d in seed['datasets']), 'version blocker')
+          out = Path('biphemap-audit')
+          out.mkdir()
+          (out/'evidence.json').write_text(json.dumps(seed, indent=2)+'\n')
+          (out/'report.json').write_text(json.dumps({'status':'OFFLINE_EVIDENCE_AUDIT_PASS','matched_staging_records':1,'methods_reviewed':1,'datasets_documented':len(seed['datasets']),'data_access_verified':0,'reproduced':0,'live_source_check_in_ci':False,'production_promoted':False},indent=2)+'\n')
+          print((out/'report.json').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-biphemap-evidence
+          path: biphemap-audit/
+          retention-days: 14
