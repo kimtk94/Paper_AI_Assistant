@@ -17,6 +17,9 @@ def get(url,path,cap,expected=None,md5=None):
     check(expected is None or n==expected,'size mismatch')
     check(md5 is None or h.hexdigest()==md5,'publisher MD5 mismatch')
     return dict(bytes=n,md5=h.hexdigest(),sha256=s.hexdigest())
+# NCBI Gene 3570 / HGNC:6019: IL6RA is an alias of IL6R.
+# https://www.ncbi.nlm.nih.gov/gene/3570
+ALIASES={'IL6RA':{'symbol':'IL6R','ensembl_stable':'ENSG00000160712','source':'https://www.ncbi.nlm.nih.gov/gene/3570'}}
 PRIMARY={f'chr{i}' for i in range(1,23)}|{'chrX','chrY','chrM'}
 def mapping(path):
     result={g:[] for g in GENES}
@@ -26,24 +29,28 @@ def mapping(path):
             x=line.rstrip('\n').split('\t')
             if len(x)!=9 or x[2]!='gene':continue
             a=dict(re.findall(r'(\w+) "([^"]+)"',x[8]))
-            if a.get('gene_name') in result:
-                result[a['gene_name']].append(dict(gene_id=a['gene_id'],chrom=x[0],start=int(x[3]),end=int(x[4]),strand=x[6],gene_type=a.get('gene_type','UNKNOWN')))
+            symbol=a.get('gene_name')
+            targets=[g for g in GENES if symbol==g or symbol==ALIASES.get(g,{}).get('symbol')]
+            for target in targets:
+                result[target].append(dict(gene_id=a['gene_id'],chrom=x[0],start=int(x[3]),end=int(x[4]),strand=x[6],gene_type=a.get('gene_type','UNKNOWN')))
     chosen={};diagnostics={}
     for g,candidates in result.items():
         eligible=[r for r in candidates if r['chrom'] in PRIMARY and r['gene_type']=='protein_coding']
+        if g in ALIASES:
+            eligible=[r for r in eligible if r['gene_id'].split('.')[0]==ALIASES[g]['ensembl_stable']]
         ids={r['gene_id'] for r in eligible}
         # Never choose arbitrarily between multiple primary protein-coding IDs.
         if len(ids)==1:chosen[g]=next(iter(ids))
-        diagnostics[g]=dict(candidates=candidates,eligible=eligible,chosen=chosen.get(g),status='MAPPED' if g in chosen else ('HOLD_AMBIGUOUS' if ids else 'HOLD_MISSING_PRIMARY_PROTEIN_CODING'))
+        diagnostics[g]=dict(candidates=candidates,eligible=eligible,alias_evidence=ALIASES.get(g),chosen=chosen.get(g),status='MAPPED' if g in chosen else ('HOLD_AMBIGUOUS' if ids else 'HOLD_MISSING_PRIMARY_PROTEIN_CODING'))
     return chosen,diagnostics
 def selftest():
     with tempfile.TemporaryDirectory() as tmp:
         p=pathlib.Path(tmp)/'fixture.gz'
         with gzip.open(p,'wt') as f:
-            for chrom,g,ident,typ in [('chr9','ABO','ENSG1.1','protein_coding'),('chr9_ALT','ABO','ENSG2.1','protein_coding'),('chr12','ALDH2','ENSG3.1','protein_coding'),('chr12','ALDH2','ENSG4.1','protein_coding'),('chr1','F11','ENSG5.1','pseudogene')]:
+            for chrom,g,ident,typ in [('chr9','ABO','ENSG1.1','protein_coding'),('chr9_ALT','ABO','ENSG2.1','protein_coding'),('chr12','ALDH2','ENSG3.1','protein_coding'),('chr12','ALDH2','ENSG4.1','protein_coding'),('chr1','F11','ENSG5.1','pseudogene'),('chr1','IL6R','ENSG00000160712.15','protein_coding'),('chr1','IL6R','ENSG999.1','protein_coding')]:
                 f.write(f'{chrom}\ttest\tgene\t1\t2\t.\t+\t.\tgene_id "{ident}"; gene_name "{g}"; gene_type "{typ}";\n')
         chosen,diag=mapping(p)
-        check(chosen=={'ABO':'ENSG1.1'} and diag['ALDH2']['status']=='HOLD_AMBIGUOUS' and diag['F11']['status']=='HOLD_MISSING_PRIMARY_PROTEIN_CODING','mapping regression')
+        check(chosen=={'ABO':'ENSG1.1','IL6RA':'ENSG00000160712.15'} and diag['ALDH2']['status']=='HOLD_AMBIGUOUS' and diag['F11']['status']=='HOLD_MISSING_PRIMARY_PROTEIN_CODING','mapping regression')
 def run(archive,out):
     selftest()
     check(fsha(archive)==ARCHIVE,'pinned archive')
