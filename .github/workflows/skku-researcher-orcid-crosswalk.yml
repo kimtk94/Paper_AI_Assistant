@@ -1,0 +1,33 @@
+name: SKKU researcher ORCID crosswalk
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/researcher_orcid_crosswalk.py'
+      - 'skku_paper/test_researcher_orcid_crosswalk.py'
+      - '.github/workflows/skku-researcher-orcid-crosswalk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  crosswalk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_researcher_orcid_crosswalk.py -v
+      - name: Fetch pinned source evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15338515885/zip" > staging.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15338073108/zip" > evidence.zip
+      - run: python skku_paper/researcher_orcid_crosswalk.py --archive staging.zip --evidence evidence.zip --out crosswalk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-researcher-orcid-crosswalk
+          path: crosswalk/
+          retention-days: 14
