@@ -1,0 +1,35 @@
+name: SKKU QC missing DOI discovery
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - '.github/workflows/skku-qc-missing-doi.yml'
+      - 'skku_paper/qc_missing_doi.py'
+      - 'skku_paper/test_qc_missing_doi.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-qc-missing-doi
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-qc-missing-doi-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_qc_missing_doi.py -v
+      - run: python skku_paper/qc_missing_doi.py --repo "$GITHUB_REPOSITORY" --out qc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-qc-missing-doi
+          path: qc/
+          retention-days: 14
+          if-no-files-found: error
