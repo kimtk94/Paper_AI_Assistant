@@ -1,0 +1,30 @@
+name: SKKU MR review integration
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/integrate_micronutrient_review.py'
+      - '.github/workflows/skku-mr-review-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download eight pinned evidence archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p evidence
+          for pair in 91:15344808307 92:15345920424 93:15345971012 94:15345922234 95:15346452239 96:15346601310 97:15347160443 98:15347325671; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${pair#*:}/zip" > "evidence/pr${pair%:*}.zip" || exit 1
+          done
+      - run: python3 skku_paper/integrate_micronutrient_review.py evidence review-integration
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-review-integration
+          path: review-integration/
+          retention-days: 14
