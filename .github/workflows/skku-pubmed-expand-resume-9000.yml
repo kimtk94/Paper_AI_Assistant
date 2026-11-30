@@ -1,0 +1,55 @@
+name: SKKU PubMed expansion resume to 9000
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - '.github/workflows/skku-pubmed-expand-resume-9000.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bounded-collection:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-pubmed-expand-resume-9000-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: skku-pubmed-expansion-resume-9000
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_expand_10000.py -v
+      - name: Fetch pinned baseline and recovered 8000 checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323758009/zip" > staging559.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324472840/zip" > baseline.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324044743/zip" > catalog.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15337378453/zip" > resume.zip &&
+          echo "afc26981247a28f614d76fcc8d62cf6d3c4c073bb2b57fd1279eb66f2d7ffa56  resume.zip" | sha256sum -c -
+      - name: Restore and collect next 1000 with bounded response recovery
+        env:
+          PYTHONPATH: skku_paper
+        run: |
+          python - <<'PY'
+          import argparse
+          import pubmed_expand_10000 as expand
+          from recover_pubmed_8000 import fetch_with_cap
+          expand.fetch = fetch_with_cap
+          args = argparse.Namespace(membership="membership.zip", staging559="staging559.zip", baseline="baseline.zip", catalog="catalog.zip", out="expansion", max_batches=40, resume="resume.zip", resume_sha="afc26981247a28f614d76fcc8d62cf6d3c4c073bb2b57fd1279eb66f2d7ffa56")
+          raise SystemExit(0 if expand.run(args) else 1)
+          PY
+          rc=$?
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          python -c 'import json; r=json.load(open("expansion/report.json")); assert r["status"]=="CHECKPOINT_PARTIAL" and r["previously_committed"]==3000 and r["newly_committed"]==1000 and r["cumulative_pubmed_fetched"]==9000 and r["prior_overlap"]==0 and r["raw_batches"]==160 and r["remaining"]==1000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-expansion-resume-9000
+          path: expansion/
+          retention-days: 14
+          if-no-files-found: warn
