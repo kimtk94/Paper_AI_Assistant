@@ -1,0 +1,27 @@
+name: SKKU MR Folate R2 audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/audit_micronutrient_folate_r2.py'
+      - '.github/workflows/skku-mr-folate-r2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download pinned original and normalized supplements
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15343937304/zip" > source.zip && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15343242564/zip" > original.zip
+      - run: python3 skku_paper/audit_micronutrient_folate_r2.py source.zip original.zip folate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-folate-r2
+          path: folate/
+          retention-days: 14
