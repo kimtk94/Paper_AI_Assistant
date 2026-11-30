@@ -1,0 +1,66 @@
+name: SKKU generic PubMed resume 15000
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - '.github/workflows/skku-pubmed-resume-15000.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  resume:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-pubmed-resume-15000-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    concurrency:
+      group: skku-pubmed-generic-incremental
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXTRA: '[{"target":14000,"artifact_id":15347559759,"sha256":"5231c1c5a3858a41c590afcc09e109a65d7a38308f847ef0fb0b92855d0db1ee"}]'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_incremental.py -v
+      - name: Intentionally stop after 100 records
+        run: |
+          if python skku_paper/pubmed_incremental.py --repo "$GITHUB_REPOSITORY" --target 15000 --extra "$EXTRA" --max-batches 4 --out partial; then
+            echo "Unexpected complete result"; exit 1
+          fi
+          python -c 'import json; r=json.load(open("partial/report.json")); assert r["status"]=="CHECKPOINT_PARTIAL" and r["committed"]==100 and r["raw_batches"]==4 and r["remaining"]==900 and "error" not in r and not r["production_promoted"]'
+      - uses: actions/upload-artifact@v4
+        id: partial
+        with:
+          name: skku-pubmed-partial-15000
+          path: partial/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Restore partial from uploaded artifact and collect remaining 900
+        env:
+          RESUME_ID: ${{ steps.partial.outputs.artifact-id }}
+          RESUME_SHA: ${{ steps.partial.outputs.artifact-digest }}
+        run: |
+          python skku_paper/pubmed_incremental.py --repo "$GITHUB_REPOSITORY" --target 15000 --extra "$EXTRA" --resume-id "$RESUME_ID" --resume-sha "$RESUME_SHA" --max-batches 36 --out expansion
+      - name: Verify committed prefix unchanged
+        run: |
+          python - <<'PY'
+          import json, sqlite3
+          from pathlib import Path
+          p=json.loads(Path("partial/report.json").read_text())
+          f=json.loads(Path("expansion/report.json").read_text())
+          assert f["status"]=="SCALEOUT_COMPLETE_STAGING" and f["previously_committed"]==100 and f["newly_committed"]==900 and f["committed"]==1000 and f["cumulative_pubmed_fetched"]==15000 and f["raw_batches"]==40 and f["prior_overlap"]==0 and not f["production_promoted"]
+          assert p["scope"]==f["scope"]
+          with sqlite3.connect("partial/checkpoint.sqlite") as a, sqlite3.connect("expansion/checkpoint.sqlite") as b:
+              for t,cond,order in [("batches","batch_no<4","batch_no"),("records","batch_no<4","pmid")]:
+                  assert a.execute(f"SELECT * FROM {t} ORDER BY {order}").fetchall()==b.execute(f"SELECT * FROM {t} WHERE {cond} ORDER BY {order}").fetchall()
+          print("RESUME_PREFIX_VERIFIED: 100 preserved, 900 newly collected, 0 prefix mutations")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-incremental-15000
+          path: expansion/
+          retention-days: 14
+          if-no-files-found: warn
