@@ -5,10 +5,11 @@ on:
     paths:
       - 'skku_paper/**'
       - '.github/workflows/skku-openalex-pilot.yml'
+      - '.github/workflows/skku-cursor-backfill.yml'
 permissions:
   contents: read
 jobs:
-  pilot:
+  offline-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -17,6 +18,16 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s skku_paper -v
+  live-pilot:
+    if: github.event_name == 'workflow_dispatch'
+    needs: offline-regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: python skku_paper/pilot.py --out pilot-output --limit 10
       - run: python skku_paper/crossref_qc.py --input pilot-output/publications.jsonl --out pilot-output/crossref
       - uses: actions/upload-artifact@v4
@@ -26,4 +37,3 @@ jobs:
           path: pilot-output/
           retention-days: 14
           if-no-files-found: error
-
