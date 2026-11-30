@@ -1,0 +1,35 @@
+name: SKKU complete hold evidence overlay
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'skku_paper/qc_overlay_546.py'
+      - '.github/workflows/skku-qc-overlay-546.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-qc-overlay-546-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/qc_overlay_546.py
+      - name: Retrieve pinned artifacts
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15354086746/zip" > base.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15354138959/zip" > chain.zip || exit 1
+      - name: Integrate and independently replay complete hold scope
+        run: python skku_paper/qc_overlay_546.py --base base.zip --chain chain.zip --out overlay
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-qc-overlay-546
+          path: overlay/
+          if-no-files-found: error
+          retention-days: 14
