@@ -63,6 +63,20 @@ def run(report):
         report["assembly_evidence"]["explicit_grch38_header"]=any(x in explicit for x in ("grch38","hg38","hs38","assembly38"))
         recs=[];indices=[]
         report["locus_diagnostics"]={}
+        report["rsid_crosswalk"]={}
+        report["site_filter_pass_verified"]=False
+        for pos,rs,ref,alt in TARGETS:
+            url="https://rest.ensembl.org/variation/human/"+rs
+            req=urllib.request.Request(url,headers={"Accept":"application/json","Content-Type":"application/json"})
+            with urllib.request.urlopen(req,timeout=25) as response:
+                require(response.status==200,"Ensembl HTTP")
+                raw_ref=response.read(1000001)
+            require(0<len(raw_ref)<=1000000,"Ensembl response size")
+            obj=json.loads(raw_ref)
+            require(obj.get("name")==rs,"Ensembl rsID")
+            matches=[m for m in obj["mappings"] if m.get("assembly_name")=="GRCh38" and m.get("seq_region_name")=="9" and m.get("start")==m.get("end")==pos and m.get("strand")==1 and m.get("allele_string","").split("/")[0]==ref and alt in m.get("allele_string","").split("/")[1:]]
+            require(len(matches)==1,"Ensembl unique primary mapping "+rs)
+            report["rsid_crosswalk"][rs]=dict(url=url,sha256=sha(raw_ref),mapping=matches[0])
         locus_records={}
         for pos,rs,ref,alt in TARGETS:
             records=[]
@@ -77,15 +91,21 @@ def run(report):
                 records=[dict(chrom=r.chrom,pos=r.pos,id=r.id,ref=r.ref,alts=list(r.alts or ()),filters=list(r.filter.keys()),format_keys=list(r.format.keys())) for r in records])
         for pos,rs,ref,alt in TARGETS:
             all_at=[r for r in locus_records[rs] if r.ref==ref and any(len(a)==1 and a in "ACGT" for a in (r.alts or ()))]
-            hits=[r for r in all_at if alt in (r.alts or ()) and rs in (r.id or "").split(";")]
+            expected_id=f"9:{pos}:{ref}:{alt}"
+            hits=[r for r in all_at if alt in (r.alts or ()) and ((r.id or "")==expected_id or rs in (r.id or "").split(";"))]
             report["locus_diagnostics"][rs].update(ref_snv_records=len(all_at),strict_hits=len(hits))
             require(len(all_at)==len(hits)==1,"ambiguous/missing SNP record "+rs)
             rec=hits[0]
-            require("PASS" in rec.filter.keys(),"non-PASS "+rs)
+            filters=list(rec.filter.keys())
+            require(filters in ([],["PASS"]),"explicit failed filter "+rs)
+            report["locus_diagnostics"][rs]["site_filter_status"]="PASS" if filters==["PASS"] else "NOT_RECORDED"
             require(all(len(a)==1 and a in "ACGT" for a in rec.alts),"non-SNV "+rs)
             recs.append(rec);indices.append(rec.alts.index(alt)+1)
             report["variants"].append(dict(rsid=rs,pos=pos,ref=ref,alts=list(rec.alts),target_alt=alt,record_sha256=sha(str(rec).encode())))
         report["assembly_evidence"]["status"]="SOURCE_CONTIG_AND_VARIANTS_MATCH"
+        report["site_filter_pass_verified"]=all(d.get("site_filter_status")=="PASS" for d in report["locus_diagnostics"].values())
+        report["multiallelic_scope"]="Only emitted VCF alleles can be distinguished; absence of additional ALT in this panel does not prove absence in original calls."
+        report["reference_panel_only"]=True
         for pop in POPS:
             members=[s for s,p in ids.items() if p==pop]
             require(len(members)>0,"empty population")
@@ -105,9 +125,14 @@ def run(report):
                     if x is None or y is None:
                         excluded["missing_or_other_ALT"]+=1;continue
                     pairs.extend(zip(x,y))
-                modes[mode]=dict(stats(pairs),n_panel=len(members),n_included=len(pairs)//2,excluded=dict(excluded))
+                n_included=len(pairs)//2
+                result=stats(pairs)
+                if n_included/len(members)<0.95:
+                    result["status"]="HOLD_LOW_CALL_RATE"
+                modes[mode]=dict(result,n_panel=len(members),n_included=n_included,call_rate=n_included/len(members),excluded=dict(excluded))
             report["populations"][pop]=modes
-    report["status"]="REFERENCE_LD_COMPLETE" if all(m["ref_target_only"]["status"]=="REFERENCE_LD_REPORTED" for m in report["populations"].values()) else "HOLD_PARTIAL"
+    report["status"]="EXPLORATORY_REFERENCE_LD_COMPLETE" if len(report["populations"])==len(POPS) and all(m[mode]["status"]=="REFERENCE_LD_REPORTED" for m in report["populations"].values() for mode in ("ref_target_only","target_vs_rest")) else "HOLD_PARTIAL"
+    report["scientific_gate"]="HOLD_SITE_FILTER_UNVERIFIED" if not report["site_filter_pass_verified"] else "HOLD_MATCHED_COHORT_AND_INDEPENDENCE_UNVERIFIED"
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("ld_allele_audit/report.json"));a=p.parse_args()
     selftest()
@@ -117,4 +142,4 @@ if __name__=="__main__":
     except Exception as e: report.update(status="HOLD_ERROR",error=type(e).__name__,detail=str(e)[:300])
     a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,allow_nan=False),flush=True)
-    raise SystemExit(0 if report["status"]=="REFERENCE_LD_COMPLETE" else 1)
+    raise SystemExit(0 if report["status"]=="EXPLORATORY_REFERENCE_LD_COMPLETE" else 1)
