@@ -1,0 +1,31 @@
+name: SKKU SingleBrain candidate top QTL
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/singlebrain_top_qtl.py'
+      - '.github/workflows/skku-singlebrain-top-qtl.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-singlebrain-top-qtl-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/singlebrain_top_qtl.py
+      - run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15359125534/zip" > probe.zip || exit 1
+      - run: python skku_paper/singlebrain_top_qtl.py --archive probe.zip --out screen
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-singlebrain-top-qtl
+          path: screen/
+          if-no-files-found: error
+          retention-days: 14
