@@ -1,0 +1,110 @@
+[
+  {
+    "pmid": "39451494",
+    "source_sha256": "5f6e229c8a4a343825c37ab5738387a9a8b7dbf3a14983f971e816c3820dc744",
+    "doi": "10.3390/healthcare12202080",
+    "pmcid": "PMC11507110",
+    "pair": "kidney_stroke",
+    "in_sample_queue": false,
+    "review_status": "ABSTRACT_REVIEWED",
+    "decision": "CLINICAL_CONTEXT_NOT_DIRECT_CAUSAL",
+    "design": "Observational cardiovascular screening risk prediction using Cox models",
+    "n": 6242404,
+    "stroke_events": 116259,
+    "exposure_role": "CKD is one of several prediction covariates",
+    "outcome": "Incident ischemic stroke and myocardial infarction separately",
+    "method_evidence": [
+      {
+        "section": 1,
+        "needle": "Cox proportional hazards models"
+      },
+      {
+        "section": 2,
+        "needle": "chronic kidney disease"
+      }
+    ],
+    "interpretation": "Relevant risk-model comparator; not a CKD-specific causal MR analysis. Full methods and dataset access not verified."
+  },
+  {
+    "pmid": "40218093",
+    "source_sha256": "155718e4595b8e79ff9e29e2ba8e9839a6ce977634ea9a5f9eec3c6b760e7d6b",
+    "doi": "10.3390/healthcare13070796",
+    "pmcid": "PMC11989093",
+    "pair": "kidney_stroke",
+    "in_sample_queue": false,
+    "review_status": "ABSTRACT_REVIEWED",
+    "decision": "CLINICAL_CONTEXT_NOT_DIRECT_CAUSAL",
+    "design": "National screening observational comparison of order of hypertension and diabetes",
+    "n": 914338,
+    "stroke_events": 35632,
+    "exposure_role": "CKD is a subgroup characteristic; primary exposure is diagnosis order",
+    "outcome": "Incident ischemic stroke and myocardial infarction",
+    "method_evidence": [
+      {
+        "section": 0,
+        "needle": "precedent relationship between HTN and DM"
+      },
+      {
+        "section": 0,
+        "needle": "patients with chronic kidney disease (CKD)"
+      }
+    ],
+    "interpretation": "Clinical effect modification context; not a primary CKD exposure analysis or MR."
+  },
+  {
+    "pmid": "41070152",
+    "source_sha256": "bc578d76133548f8160c8061ad12c74476104826ed5cc0a807783b8005ded360",
+    "doi": "10.3389/fphys.2025.1659918",
+    "pmcid": "PMC12504185",
+    "pair": "kidney_stroke",
+    "in_sample_queue": true,
+    "review_status": "ABSTRACT_REVIEWED",
+    "decision": "BACKGROUND_STROKE_ONLY",
+    "design": "Animal dietary intervention with tissue histology",
+    "n": 19,
+    "stroke_events": null,
+    "exposure_role": "High salt diet",
+    "outcome": "Aorta and renal histopathology",
+    "method_evidence": [
+      {
+        "section": 0,
+        "needle": "myocardial infarction, and stroke"
+      },
+      {
+        "section": 1,
+        "needle": "histopathological changes"
+      },
+      {
+        "section": 2,
+        "needle": "control, n = 9"
+      }
+    ],
+    "interpretation": "Stroke mentioned in background; no stroke outcome in abstract. Exclude from direct CKD-stroke research comparator."
+  },
+  {
+    "pmid": "37101235",
+    "source_sha256": "aea9a419b29cd72e44c232007cf6760035803bbd84e89b02a908f09fd7d2d663",
+    "doi": "10.1186/s40478-023-01563-4",
+    "pmcid": "PMC10134547",
+    "pair": "stroke_gwas",
+    "in_sample_queue": false,
+    "review_status": "ABSTRACT_REVIEWED",
+    "decision": "OTHER_PRIMARY_GWAS_TRAIT",
+    "design": "Multi-ethnic amyloid imaging GWAS",
+    "n": 13409,
+    "stroke_events": null,
+    "exposure_role": "Genetic variants and amyloid imaging",
+    "outcome": "Brain amyloidosis and Alzheimer disease risk; stroke genetic overlap secondary",
+    "method_evidence": [
+      {
+        "section": 0,
+        "needle": "identify variants associated with brain amyloidosis and AD risk"
+      },
+      {
+        "section": 0,
+        "needle": "Frontotemporal Dementia, stroke"
+      }
+    ],
+    "interpretation": "Not a primary stroke GWAS; possible methodology reference, not direct ischemic stroke MR competitor."
+  }
+]
