@@ -1,0 +1,296 @@
+[
+  {
+    "pmid": "37014069",
+    "source_sha256": "76328378230736c495955c9c5b75a57a66e40f52eddef73adb6b8340aa423694",
+    "doi": "10.1002/oby.23722",
+    "strata": [
+      "method:mendelian_randomization"
+    ],
+    "exposure_or_input": "BMI and waist circumference",
+    "outcome": "19 gastrointestinal diseases",
+    "methods": [
+      "MR",
+      "MVMR"
+    ],
+    "sample_context": "Predominantly European; UKB >400000, Finnish descent >170000; overlap unknown",
+    "relevance": "MR sensitivity and multivariable design reference",
+    "evidence": [
+      {
+        "section": 1,
+        "needle": "as instrumental variables"
+      },
+      {
+        "section": 2,
+        "needle": "multivariable Mendelian randomization analysis"
+      }
+    ],
+    "review_status": "ABSTRACT_REVIEWED",
+    "dataset_access": "NOT_VERIFIED",
+    "fulltext_verified": false,
+    "novelty_verified": false,
+    "reviewer": "ASSISTANT"
+  },
+  {
+    "pmid": "39293130",
+    "source_sha256": "547ecc64de75b1ee91693012aee906f3bd3d35a7ebebd5df461a1272d08372c7",
+    "doi": "10.1016/j.ajp.2024.104203",
+    "strata": [
+      "method:gwas"
+    ],
+    "exposure_or_input": "Common genetic variants and PRS",
+    "outcome": "Schizophrenia",
+    "methods": [
+      "GWAS",
+      "PRS"
+    ],
+    "sample_context": "Korean 1670 cases and 2271 controls",
+    "relevance": "Cross-ancestry PRS comparison reference",
+    "evidence": [
+      {
+        "section": 0,
+        "needle": "1670 patients"
+      },
+      {
+        "section": 0,
+        "needle": "2271 healthy controls"
+      },
+      {
+        "section": 0,
+        "needle": "R2 = 0.073"
+      }
+    ],
+    "review_status": "ABSTRACT_REVIEWED",
+    "dataset_access": "NOT_VERIFIED",
+    "fulltext_verified": false,
+    "novelty_verified": false,
+    "reviewer": "ASSISTANT"
+  },
+  {
+    "pmid": "39349817",
+    "source_sha256": "c6568efd896875a9c1d0f70143543ffbbe7482fd297f316d18d25264d4c1c2d1",
+    "doi": "10.1038/s41588-024-01933-1",
+    "strata": [
+      "method:gwas"
+    ],
+    "exposure_or_input": "Shared genetic architecture of metabolic traits",
+    "outcome": "Metabolic syndrome and secondary phenome-wide outcomes",
+    "methods": [
+      "Multivariate GWAS",
+      "MR",
+      "PRS"
+    ],
+    "sample_context": "European observed N 4947860; not effective N",
+    "relevance": "Multivariate GWAS and cross-ancestry PRS reference",
+    "evidence": [
+      {
+        "section": 0,
+        "needle": "4,947,860"
+      },
+      {
+        "section": 0,
+        "needle": "genetic correlation between MetS components"
+      },
+      {
+        "section": 0,
+        "needle": "Mendelian randomization analyses"
+      }
+    ],
+    "review_status": "ABSTRACT_REVIEWED",
+    "dataset_access": "NOT_VERIFIED",
+    "fulltext_verified": false,
+    "novelty_verified": false,
+    "reviewer": "ASSISTANT"
+  },
+  {
+    "pmid": "39991798",
+    "source_sha256": "a5d24bd198250256be95b12c01f39d0feccefae51baecd448894d3201ee71588",
+    "doi": "10.1002/alz.14553",
+    "strata": [
+      "method:qtl"
+    ],
+    "exposure_or_input": "East Asian AD-associated loci",
+    "outcome": "Functional gene and cell-type prioritization",
+    "methods": [
+      "Cell-type eQTL",
+      "Peak-to-gene integration"
+    ],
+    "sample_context": "26 loci from seven East Asian GWAS; individual N unknown",
+    "relevance": "Directly relevant functional annotation strategy for EAS stroke loci",
+    "evidence": [
+      {
+        "section": 1,
+        "needle": "26 genetic loci from seven"
+      },
+      {
+        "section": 1,
+        "needle": "peak-to-gene links"
+      },
+      {
+        "section": 4,
+        "needle": "oligodendrocyte progenitor cell-specific eQTL"
+      }
+    ],
+    "review_status": "ABSTRACT_REVIEWED",
+    "dataset_access": "NOT_VERIFIED",
+    "fulltext_verified": false,
+    "novelty_verified": false,
+    "reviewer": "ASSISTANT"
+  },
+  {
+    "pmid": "40093234",
+    "source_sha256": "3bb47838b8c028cb3dfad57d395ef4091e0be0f07c7ce2a75bb170d3250f14d7",
+    "doi": "10.1101/2025.03.06.25323424",
+    "strata": [
+      "method:mendelian_randomization",
+      "method:qtl"
+    ],
+    "exposure_or_input": "Brain cell-type cis-eQTLs",
+    "outcome": "Neurological disease genetic risk",
+    "methods": [
+      "snRNA eQTL meta-analysis",
+      "Colocalization",
+      "MR",
+      "Fine-mapping"
+    ],
+    "sample_context": "Four cohorts, 5.8 million nuclei from 983 individuals",
+    "relevance": "High-priority cell-type QTL resource candidate; preprint DOI, publication linkage unknown",
+    "evidence": [
+      {
+        "section": 0,
+        "needle": "5.8 million nuclei from 983 individuals"
+      },
+      {
+        "section": 0,
+        "needle": "statistical colocalization and Mendelian randomization"
+      },
+      {
+        "section": 0,
+        "needle": "fine-mapping"
+      }
+    ],
+    "review_status": "ABSTRACT_REVIEWED",
+    "dataset_access": "NOT_VERIFIED",
+    "fulltext_verified": false,
+    "novelty_verified": false,
+    "reviewer": "ASSISTANT"
+  },
+  {
+    "pmid": "40562893",
+    "source_sha256": "0e18552c9424a009f1535e5edf3288a9cf7b39c77f486e8db353b749608bde6c",
+    "doi": "10.1038/s41593-025-01998-z",
+    "strata": [
+      "method:qtl"
+    ],
+    "exposure_or_input": "64 bipolar disorder risk loci",
+    "outcome": "Likely causal variants and genes",
+    "methods": [
+      "Fine-mapping",
+      "QTL integration",
+      "PRS"
+    ],
+    "sample_context": "64 loci and 17 prioritized SNPs; individual N unknown",
+    "relevance": "FURIN appears among candidate genes; no stroke-specific evidence",
+    "evidence": [
+      {
+        "section": 0,
+        "needle": "prioritized 17 likely causal SNPs"
+      },
+      {
+        "section": 0,
+        "needle": "brain quantitative trait loci"
+      },
+      {
+        "section": 0,
+        "needle": "FURIN"
+      }
+    ],
+    "review_status": "ABSTRACT_REVIEWED",
+    "dataset_access": "NOT_VERIFIED",
+    "fulltext_verified": false,
+    "novelty_verified": false,
+    "reviewer": "ASSISTANT"
+  },
+  {
+    "pmid": "40630572",
+    "source_sha256": "469226227513e44f8fd7790e2affe6280183d3ae1f52fd4747a4e1245ef7161e",
+    "doi": "10.1101/2025.06.30.25330607",
+    "strata": [
+      "dataset_mention:uk_biobank",
+      "method:gwas"
+    ],
+    "exposure_or_input": "Anthropometric trait genetic loci",
+    "outcome": "Obesity endotypes and clinical trajectories",
+    "methods": [
+      "Multi-trait GWAS",
+      "Bayesian NMF",
+      "External validation"
+    ],
+    "sample_context": "Discovery >2 million; UKB 408816; MGB 48377",
+    "relevance": "Public PGS Catalog claim needs access verification; preprint DOI",
+    "evidence": [
+      {
+        "section": 0,
+        "needle": "Bayesian non-negative matrix factorisation"
+      },
+      {
+        "section": 0,
+        "needle": "n = 408,816"
+      },
+      {
+        "section": 0,
+        "needle": "n = 48,377"
+      },
+      {
+        "section": 0,
+        "needle": "PGS Catalog"
+      }
+    ],
+    "review_status": "ABSTRACT_REVIEWED",
+    "dataset_access": "NOT_VERIFIED",
+    "fulltext_verified": false,
+    "novelty_verified": false,
+    "reviewer": "ASSISTANT"
+  },
+  {
+    "pmid": "40966854",
+    "source_sha256": "ee60c6578d6823b4536e123093d3c0d6ac2e58fb733deb59bd18b805847b3001",
+    "doi": "10.1016/j.ebiom.2025.105939",
+    "strata": [
+      "method:mendelian_randomization",
+      "method:multiomics"
+    ],
+    "exposure_or_input": "Genetically proxied gene expression and proteins",
+    "outcome": "Problematic alcohol use",
+    "methods": [
+      "MR",
+      "Colocalization",
+      "Phenome-wide analysis",
+      "Bonferroni correction"
+    ],
+    "sample_context": "97 genes and 13 proteins; GWAS N unknown",
+    "relevance": "Closest methodological comparator to pQTL/eQTL MR and safety analysis",
+    "evidence": [
+      {
+        "section": 1,
+        "needle": "Mendelian randomisation (MR)"
+      },
+      {
+        "section": 2,
+        "needle": "97 genes and 13 proteins"
+      },
+      {
+        "section": 2,
+        "needle": "posterior probability of hypothesis 4 > 0.75"
+      },
+      {
+        "section": 2,
+        "needle": "Bonferroni-significant associations"
+      }
+    ],
+    "review_status": "ABSTRACT_REVIEWED",
+    "dataset_access": "NOT_VERIFIED",
+    "fulltext_verified": false,
+    "novelty_verified": false,
+    "reviewer": "ASSISTANT"
+  }
+]
