@@ -1,0 +1,60 @@
+name: SKKU psoriasis evidence audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/psoriasis_evidence_42802183.json'
+      - '.github/workflows/skku-psoriasis-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned screen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15339865345/zip" > screen.zip
+      - name: Validate evidence scope and lineage
+        run: |
+          python - <<'PY'
+          import hashlib, json, zipfile, re
+          from pathlib import Path
+          def require(ok, reason):
+              if not ok:
+                  raise ValueError(reason)
+          seed = json.loads(Path('skku_paper/psoriasis_evidence_42802183.json').read_text())
+          require(hashlib.sha256(Path('screen.zip').read_bytes()).hexdigest() == seed['screen_sha256'], 'archive digest')
+          with zipfile.ZipFile('screen.zip') as z:
+              require(z.testzip() is None, 'CRC')
+              raw = z.read('screen.jsonl')
+              report = json.loads(z.read('report.json'))
+              require(hashlib.sha256(raw).hexdigest() == report['screen_sha256'], 'inner digest')
+              rows = [json.loads(x) for x in raw.splitlines()]
+          matches = [r for r in rows if r['pmid'] == seed['pmid']]
+          require(len(matches)==1 and matches[0]['doi']==seed['doi'] and matches[0]['kind']=='ARTICLE', 'publication identity')
+          require(seed['status']=='ABSTRACT_REVIEWED' and seed['score'] is None and not seed['detail_complete'] and not seed['production_promoted'], 'review boundary')
+          ds=seed['datasets']
+          require(len(ds)==len({d['id'] for d in ds})==11, 'dataset uniqueness')
+          require(sum(bool(re.fullmatch(r'GCST[0-9]+',d['id'])) for d in ds)==5, 'GWAS accession count')
+          require(sum(bool(re.fullmatch(r'GSE[0-9]+',d['id'])) for d in ds)==4, 'GEO accession count')
+          require(all(d['actual_access']=='NOT_VERIFIED' for d in ds) and seed['code_execution']=='NOT_VERIFIED', 'access boundary')
+          require(next(d for d in ds if d['id']=='23andMe')['access']=='APPLICATION_REQUIRED','controlled access')
+          out=Path('psoriasis-audit')
+          out.mkdir()
+          (out/'evidence.json').write_text(json.dumps(seed,indent=2)+'\n')
+          result={'status':'OFFLINE_EVIDENCE_AUDIT_PASS','matched_staging_records':1,'indexed_methods_records':len(seed['methods']),'datasets_documented':len(ds),'new_methods_verified':0,'data_access_verified':0,'reproduced':0,'live_source_check_in_ci':False,'production_promoted':False}
+          (out/'report.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(result)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-psoriasis-evidence
+          path: psoriasis-audit/
+          retention-days: 14
