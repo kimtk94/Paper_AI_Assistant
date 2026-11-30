@@ -1,0 +1,65 @@
+name: SKKU MR exposure source and supplement audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/micronutrient_mr_exposure_sources_37605270.json'
+      - '.github/workflows/skku-mr-exposure-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit source lineage and bounded supplement retrieval
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, urllib.request, zipfile, xml.etree.ElementTree as ET
+          from pathlib import Path
+          p=Path('skku_paper/micronutrient_mr_exposure_sources_37605270.json')
+          d=json.loads(p.read_text())
+          prior=json.loads(Path(d['parent_evidence']).read_text())
+          if (d['pmid'],d['doi'])!=(prior['pmid'],prior['doi']): raise ValueError('identity')
+          b,m=d['exposures']
+          if b['source_n_max']!=45576 or m['discovery_n']+m['replication_n']!=m['source_n_max']: raise ValueError('sample count')
+          if [x['mr_reported_iv_count'] for x in (b,m)]!=[7,6]: raise ValueError('reported IV count')
+          if any(x['exact_mr_iv_match']!='NOT_VERIFIED' or x['full_summary_statistics_access']!='NOT_VERIFIED' or x['gwas_accession']!='UNKNOWN' for x in (b,m)): raise ValueError('claims')
+          if d['score'] is not None or d['detail_complete'] or d['production_promoted'] or d['reproduced']: raise ValueError('claims')
+          out=Path('exposure-audit');out.mkdir()
+          report=dict(status='OFFLINE_AUDIT_PASS',source_publications=2,candidate_variants=sum(len(x['candidate_variants']) for x in (b,m)),exact_iv_lists_verified=0,full_summary_statistics_verified=0,supplement_status='NOT_VERIFIED',attempts=[],reproduced=False,production_promoted=False)
+          limit=25*1024*1024
+          s=d['supplement']
+          for route in ('publisher_url','europe_pmc_url'):
+              try:
+                  req=urllib.request.Request(s[route],headers={'User-Agent':'SKKU-Paper-research/1.0'})
+                  with urllib.request.urlopen(req,timeout=25) as response:
+                      raw=response.read(limit+1)
+                  if len(raw)>limit: raise ValueError('download limit')
+                  if route=='europe_pmc_url':
+                      with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                          hits=[i for i in z.infolist() if Path(i.filename).name==s['filename']]
+                          if len(hits)!=1 or hits[0].file_size>limit: raise ValueError('supplement member missing or oversized')
+                          raw=z.read(hits[0])
+                  with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                      if sum(i.file_size for i in z.infolist())>100*1024*1024: raise ValueError('expanded size limit')
+                      if z.testzip() is not None: raise ValueError('CRC')
+                      root=ET.fromstring(z.read('xl/workbook.xml'))
+                      names=[e.attrib['name'] for e in root.iter() if e.tag.endswith('}sheet')]
+                      if not names: raise ValueError('no worksheets')
+                  (out/s['filename']).write_bytes(raw)
+                  report.update(supplement_status='XLSX_RETRIEVED_STRUCTURE_VERIFIED',supplement_sha256=hashlib.sha256(raw).hexdigest(),supplement_bytes=len(raw),worksheet_names=names,table_contents_verified=False)
+                  report['attempts'].append(dict(route=route,result='STRUCTURE_PASS'))
+                  break
+              except Exception as e:
+                  report['attempts'].append(dict(route=route,result='HOLD',error_type=type(e).__name__))
+          (out/'evidence.json').write_text(json.dumps(d,indent=2)+'\n')
+          (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-exposure-source
+          path: exposure-audit/
+          retention-days: 14
