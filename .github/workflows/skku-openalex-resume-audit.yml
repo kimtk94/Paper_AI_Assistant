@@ -1,0 +1,20 @@
+name: SKKU OpenAlex checkpoint audit
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/openalex_resume_audit.py'
+      - 'skku_paper/test_openalex_resume_audit.py'
+      - '.github/workflows/skku-openalex-resume-audit.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-openalex-resume-audit-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_openalex_resume_audit.py -v
