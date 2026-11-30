@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "pmid": "37605270",
+  "doi": "10.1186/s12916-023-03018-y",
+  "review_date": "2026-11-30",
+  "article_url": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+  "guideline_url": "https://jamanetwork.com/journals/jama/fullarticle/2785494",
+  "author_checklist_url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1186%2Fs12916-023-03018-y/MediaObjects/12916_2023_3018_MOESM1_ESM.docx",
+  "author_checklist_interactive_status": "CACHE_MISS",
+  "scope": "Provisional assessment of 20 main items using main text and pinned S1-S4; REPORTED means topic addressed, not full subitem compliance",
+  "items": [
+    {
+      "id": 1,
+      "topic": "title_abstract",
+      "status": "REPORTED",
+      "locator": "Title and abstract",
+      "evidence": "MR named in title and design described; abstract and main text CI discrepancy retained."
+    },
+    {
+      "id": 2,
+      "topic": "background",
+      "status": "REPORTED",
+      "locator": "Background",
+      "evidence": "Observational confounding and rationale for MR discussed."
+    },
+    {
+      "id": 3,
+      "topic": "objectives",
+      "status": "PARTIAL",
+      "locator": "Background; Methods",
+      "evidence": "Exposure-wide and outcome-wide objectives explicit; prespecified protocol not confirmed."
+    },
+    {
+      "id": 4,
+      "topic": "design_data",
+      "status": "PARTIAL",
+      "locator": "Methods; Table S1; ethics",
+      "evidence": "Sources, ancestry and sizes described; complete recruitment/phenotype definitions and QC provenance not independently checked."
+    },
+    {
+      "id": 5,
+      "topic": "assumptions",
+      "status": "PARTIAL",
+      "locator": "Study design; Statistical analysis",
+      "evidence": "Three core assumptions explicit; sensitivity-specific assumptions incomplete, including InSIDE and valid-weight rather than variant-count condition."
+    },
+    {
+      "id": 6,
+      "topic": "main_methods",
+      "status": "PARTIAL",
+      "locator": "Selection of genetic instruments; Statistical analysis",
+      "evidence": "Estimator, scale and correction reported; historical clumping units, harmonization and missing-data handling not completely specified."
+    },
+    {
+      "id": 7,
+      "topic": "assumption_assessment",
+      "status": "REPORTED",
+      "locator": "Selection of genetic instruments; Statistical analysis",
+      "evidence": "F statistics, LD and pleiotropy/confounder diagnostics described; reporting does not establish assumptions hold."
+    },
+    {
+      "id": 8,
+      "topic": "sensitivity_methods",
+      "status": "REPORTED",
+      "locator": "Statistical analysis",
+      "evidence": "WM, Egger, PRESSO, heterogeneity and consortia comparisons described."
+    },
+    {
+      "id": 9,
+      "topic": "software_preregistration",
+      "status": "PARTIAL",
+      "locator": "Statistical analysis",
+      "evidence": "R 4.0.5 and packages named; package versions, random seeds and preregistration not confirmed."
+    },
+    {
+      "id": 10,
+      "topic": "descriptive_data",
+      "status": "PARTIAL",
+      "locator": "Methods; Results; Figure 1; S1",
+      "evidence": "Sample sizes and exposure-outcome nonoverlap asserted; overlap verification, complete descriptive data and cohort heterogeneity unresolved."
+    },
+    {
+      "id": 11,
+      "topic": "main_results",
+      "status": "PARTIAL",
+      "locator": "Results; S2–S3",
+      "evidence": "Association estimates and uncertainty available; B12 upper CI inconsistent between abstract and body."
+    },
+    {
+      "id": 12,
+      "topic": "assumption_results",
+      "status": "REPORTED",
+      "locator": "Results; S2–S4",
+      "evidence": "F, I2, Q and pleiotropy outputs reported; individual weak IVs and unit differences retained."
+    },
+    {
+      "id": 13,
+      "topic": "sensitivity_results",
+      "status": "PARTIAL",
+      "locator": "Results; Discussion; S3",
+      "evidence": "Sensitivity results and consortia comparisons reported; bidirectional analysis unavailable; bootstrap not exactly reproduced."
+    },
+    {
+      "id": 14,
+      "topic": "key_results",
+      "status": "REPORTED",
+      "locator": "Discussion; Conclusions",
+      "evidence": "Principal findings summarized."
+    },
+    {
+      "id": 15,
+      "topic": "limitations",
+      "status": "PARTIAL",
+      "locator": "Discussion",
+      "evidence": "Power, few variants, collider bias, sex and ancestry limitations described; quantitative bias magnitude not comprehensively assessed."
+    },
+    {
+      "id": 16,
+      "topic": "interpretation",
+      "status": "PARTIAL",
+      "locator": "Discussion; Conclusions",
+      "evidence": "Prior literature and potential mechanisms discussed; lifetime genetic effects do not directly identify supplementation intervention effects."
+    },
+    {
+      "id": 17,
+      "topic": "generalizability",
+      "status": "REPORTED",
+      "locator": "Discussion",
+      "evidence": "Ancestry, nutrition status, sex and timing/linearity limitations discussed."
+    },
+    {
+      "id": 18,
+      "topic": "funding",
+      "status": "REPORTED",
+      "locator": "Funding; Acknowledgements",
+      "evidence": "Funding and funders’ roles stated."
+    },
+    {
+      "id": 19,
+      "topic": "data_code",
+      "status": "PARTIAL",
+      "locator": "Availability of data and materials; S1–S4",
+      "evidence": "Data sources and supplement available; analysis code, full exposure summary statistics and precise versions/accessions not verified."
+    },
+    {
+      "id": 20,
+      "topic": "conflicts",
+      "status": "REPORTED",
+      "locator": "Competing interests",
+      "evidence": "Declarations provided."
+    }
+  ],
+  "score": null,
+  "subitem_review_complete": false,
+  "global_novelty_verified": false,
+  "independent_gwas_reproduced": false,
+  "production_promoted": false
+}
