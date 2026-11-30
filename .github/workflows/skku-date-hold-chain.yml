@@ -1,0 +1,41 @@
+name: SKKU sequential date-hold QC
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'skku_paper/qc_date_hold_chain.py'
+      - '.github/workflows/skku-date-hold-chain.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-date-hold-chain-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  chain:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-date-hold-chain-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile
+        run: python -m py_compile skku_paper/qc_date_hold_batch.py skku_paper/qc_date_hold_chain.py
+      - name: Download pinned baseline and 40-record checkpoint
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15354086746/zip" > base.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15353789506/zip" > prior.zip || exit 1
+      - name: Process at most 17 sequential batches
+        run: python skku_paper/qc_date_hold_chain.py --base base.zip --prior prior.zip --out chain --max-batches 17
+      - name: Preserve latest checkpoint even on partial failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skku-date-hold-chain
+          path: chain/
+          if-no-files-found: error
+          retention-days: 14
