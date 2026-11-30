@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-11-30",
+  "pmid": "42802183",
+  "doi": "10.1038/s41467-026-77309-2",
+  "pmcid": "PMC13616972",
+  "status": "ABSTRACT_REVIEWED",
+  "evidence_scope": "PubMed abstract and indexed PMC Methods/Data availability excerpts; full page fetch cache miss",
+  "sources": [
+    "https://pubmed.ncbi.nlm.nih.gov/42802183/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC13616972/",
+    "https://www.nature.com/articles/s41467-026-77309-2"
+  ],
+  "screen_sha256": "c275b5016b2f7c3e10ee98a3d47dc8a8969145382188feba8237839111a32c15",
+  "reported_results": {
+    "ancestry": "European",
+    "gwas_n": 1131685,
+    "loci": 125,
+    "previously_unreported_loci": 17,
+    "potential_targets": 50
+  },
+  "methods": [
+    {
+      "method": "GWAS meta-analysis",
+      "evidence": "ABSTRACT"
+    },
+    {
+      "method": "GCTA COJO",
+      "version": "1.94.1",
+      "window_mb": 10,
+      "p_threshold": 5e-8,
+      "ld_reference_n": 10000,
+      "ld_reference": "European UK Biobank",
+      "evidence": "INDEXED_METHODS_EXCERPT"
+    },
+    {
+      "method": "S-PrediXcan TWAS",
+      "tissues": [
+        "whole blood",
+        "sun-exposed skin",
+        "non-sun-exposed skin"
+      ],
+      "reference": "GTEx",
+      "evidence": "INDEXED_METHODS_EXCERPT"
+    },
+    {
+      "method": "Single-cell transcriptomic integration",
+      "evidence": "ABSTRACT"
+    }
+  ],
+  "datasets": [
+    {
+      "id": "GCST90984667",
+      "type": "GWAS summary statistics",
+      "url": "https://www.ebi.ac.uk/gwas/studies/GCST90984667",
+      "record_status": "REPORTED_IN_PMC_EXCERPT",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "GCST90984668",
+      "type": "GWAS summary statistics",
+      "url": "https://www.ebi.ac.uk/gwas/studies/GCST90984668",
+      "record_status": "REPORTED_IN_PMC_EXCERPT",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "GCST90984669",
+      "type": "GWAS summary statistics",
+      "url": "https://www.ebi.ac.uk/gwas/studies/GCST90984669",
+      "record_status": "REPORTED_IN_PMC_EXCERPT",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "GCST90984670",
+      "type": "GWAS summary statistics",
+      "url": "https://www.ebi.ac.uk/gwas/studies/GCST90984670",
+      "record_status": "REPORTED_IN_PMC_EXCERPT",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "GCST90019016",
+      "type": "GWAS summary statistics",
+      "url": "https://www.ebi.ac.uk/gwas/studies/GCST90019016",
+      "record_status": "REPORTED_IN_PMC_EXCERPT",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "GSE173706",
+      "type": "Single-cell transcriptomics",
+      "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE173706",
+      "record_status": "GEO_SERIES_INDEX_CONFIRMED",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "GSE228421",
+      "type": "Single-cell transcriptomics",
+      "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE228421",
+      "record_status": "GEO_SAMPLE_INDEX_CONFIRMED",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "GSE278330",
+      "type": "Single-cell transcriptomics",
+      "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE278330",
+      "record_status": "GEO_SERIES_INDEX_CONFIRMED",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "GSE202011",
+      "type": "Spatial transcriptomics",
+      "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE202011",
+      "record_status": "NCBI_GDS_INDEX_CONFIRMED",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "FinnGen r10",
+      "type": "GWAS",
+      "url": "https://www.finngen.fi/en/access_results",
+      "record_status": "REPORTED_IN_PMC_EXCERPT",
+      "access": "PUBLIC_REPORTED",
+      "actual_access": "NOT_VERIFIED"
+    },
+    {
+      "id": "23andMe",
+      "type": "GWAS",
+      "url": "https://research.23andme.com/collaborate/",
+      "record_status": "REPORTED_IN_PMC_EXCERPT",
+      "access": "APPLICATION_REQUIRED",
+      "actual_access": "NOT_VERIFIED"
+    }
+  ],
+  "limitations": [
+    "Full Methods page not accessible in this review",
+    "Exact accession-to-cohort mapping not independently verified",
+    "23andMe excluded from deposited summary statistics; exact full meta-analysis reproduction not established",
+    "European ancestry transferability needs investigation"
+  ],
+  "proposed_followup": [
+    "Validate donor-level rather than cell-level inference",
+    "Test ancestry-specific LD and independent replication",
+    "Treat cell-type enrichment as functional prioritization, not causal proof"
+  ],
+  "code_url": "UNKNOWN",
+  "code_execution": "NOT_VERIFIED",
+  "score": null,
+  "detail_complete": false,
+  "production_promoted": false
+}
