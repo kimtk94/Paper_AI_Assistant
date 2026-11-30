@@ -1,0 +1,37 @@
+name: SKKU date exception mirror audit
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'skku_paper/qc_date_exception_mirror.py'
+      - 'skku_paper/test_qc_date_exception_mirror.py'
+      - '.github/workflows/skku-date-exception-mirror.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: skku-date-exception-mirror-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-date-exception-mirror-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_qc_date_exception_mirror.py -v
+      - name: Retrieve pinned integrated overlay
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15355465588/zip" > base.zip
+      - run: python skku_paper/qc_date_exception_mirror.py --archive base.zip --out audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-date-exception-mirror
+          path: audit/
+          if-no-files-found: error
+          retention-days: 14
