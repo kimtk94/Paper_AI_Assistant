@@ -1,0 +1,34 @@
+name: SKKU genetics abstract batch
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/genetics_abstract_batch*'
+      - '.github/workflows/skku-genetics-abstract-batch.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bind:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-genetics-abstract-batch-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/genetics_abstract_batch.py
+      - name: Retrieve immutable evidence
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15355465588/zip" > pop.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15357099442/zip" > audit.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15358621127/zip" > prior.zip || exit 1
+      - run: python skku_paper/genetics_abstract_batch.py --pop pop.zip --audit audit.zip --prior prior.zip --out review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-genetics-abstract-batch
+          path: review/
+          if-no-files-found: error
+          retention-days: 14
