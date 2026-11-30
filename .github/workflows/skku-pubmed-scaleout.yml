@@ -1,10 +1,5 @@
 name: SKKU PubMed scaleout
 on:
-  pull_request:
-    paths:
-      - 'skku_paper/pubmed_scaleout.py'
-      - 'skku_paper/test_pubmed_scaleout.py'
-      - '.github/workflows/skku-pubmed-scaleout.yml'
   workflow_dispatch:
 permissions:
   contents: read

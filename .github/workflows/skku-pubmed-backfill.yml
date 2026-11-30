@@ -1,10 +1,5 @@
 name: SKKU PubMed checkpoint backfill
 on:
-  pull_request:
-    paths:
-      - 'skku_paper/pubmed_backfill.py'
-      - 'skku_paper/test_pubmed_backfill.py'
-      - '.github/workflows/skku-pubmed-backfill.yml'
   workflow_dispatch:
 permissions:
   contents: read
