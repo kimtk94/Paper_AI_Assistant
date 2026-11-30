@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "pmid": "37605270",
+  "doi": "10.1186/s12916-023-03018-y",
+  "prior_head": "065c3c8d8eee22fad4dd4c28da961483265ab39a",
+  "review_date": "2026-11-30",
+  "source": "https://link.springer.com/article/10.1186/s12916-023-03018-y",
+  "b12_crc": {
+    "or": 1.22,
+    "lower": 1.107,
+    "upper_abstract": 1.345,
+    "upper_results": 1.365,
+    "status": "SOURCE_CONFLICT",
+    "wald_symmetry_diagnostic_only": true,
+    "consortium": {
+      "or": 1.115,
+      "ci": [
+        1.016,
+        1.223
+      ],
+      "p": 0.0213,
+      "mr_presso_global_p": 0.014,
+      "outlier_corrected_or": 1.171,
+      "outlier_corrected_ci": [
+        1.1,
+        1.246
+      ],
+      "outlier_corrected_p": 0.004
+    }
+  },
+  "clumping": {
+    "reported_bp": 10000,
+    "current_documented_default_kb": 10000,
+    "source": "https://mrcieu.github.io/TwoSampleMR/reference/clump_data.html",
+    "historical_version": "UNKNOWN",
+    "actual_run": "NOT_VERIFIED"
+  },
+  "supplement": {
+    "url": "https://media.springernature.com/original/springer-static/esm/art%3A10.1186%2Fs12916-023-03018-y/MediaObjects/12916_2023_3018_MOESM2_ESM.xlsx",
+    "status": "NOT_VERIFIED",
+    "attempts": [
+      "publisher link cache miss",
+      "local DNS failure"
+    ]
+  },
+  "finngen": {
+    "release": "R9",
+    "docs": "https://finngen.gitbook.io/documentation/r9/data-download",
+    "manifest": "https://storage.googleapis.com/finngen-public-data-r9/summary_stats/R9_manifest.tsv",
+    "candidate_endpoints": [
+      {
+        "id": "C3_COLORECTAL",
+        "url": "https://r9.risteys.finngen.fi/endpoints/C3_COLORECTAL"
+      },
+      {
+        "id": "C3_COLORECTAL_EXALLC",
+        "url": "https://r9.risteys.finngen.fi/endpoints/C3_COLORECTAL_EXALLC"
+      }
+    ],
+    "access_route": "FORM_REQUIRED",
+    "paper_exact_endpoint": "UNKNOWN",
+    "actual_access": "NOT_VERIFIED"
+  },
+  "status": "METHODS_VERIFIED",
+  "score": null,
+  "detail_complete": false,
+  "production_promoted": false,
+  "reproduced": false
+}

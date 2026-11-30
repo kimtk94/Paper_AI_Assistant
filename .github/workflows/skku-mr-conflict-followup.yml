@@ -1,0 +1,49 @@
+name: SKKU MR conflict follow-up
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/micronutrient_mr_followup_37605270.json'
+      - '.github/workflows/skku-mr-conflict-followup.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit source boundaries and numerical diagnostic
+        run: |
+          python3 - <<'PY'
+          import json, math
+          from pathlib import Path
+          p=Path('skku_paper/micronutrient_mr_followup_37605270.json')
+          d=json.loads(p.read_text())
+          prior=json.loads(Path('skku_paper/micronutrient_mr_evidence_37605270.json').read_text())
+          def require(ok,msg):
+              if not ok: raise ValueError(msg)
+          require(d['pmid']==prior['pmid'] and d['doi']==prior['doi'],'identity')
+          b=d['b12_crc']
+          old=prior['reported_results']['b12_colorectal']
+          require(b['upper_abstract']==old['ci_upper_abstract'] and b['upper_results']==old['ci_upper_results'],'source lineage')
+          predicted=b['or']**2/b['lower']
+          require(abs(math.log(predicted/b['upper_abstract'])) < abs(math.log(predicted/b['upper_results'])),'Wald symmetry diagnostic')
+          require(b['status']=='SOURCE_CONFLICT' and b['wald_symmetry_diagnostic_only'],'unresolved CI')
+          require(b['consortium']['mr_presso_global_p']<0.05 and b['consortium']['outlier_corrected_p']<0.05,'reported pleiotropy')
+          c=d['clumping']
+          require(c['current_documented_default_kb']*1000/c['reported_bp']==1000 and c['actual_run']=='NOT_VERIFIED','unit boundary')
+          require(d['supplement']['status']=='NOT_VERIFIED','supplement boundary')
+          f=d['finngen']
+          require(f['release']=='R9' and len(f['candidate_endpoints'])==2 and f['paper_exact_endpoint']=='UNKNOWN' and f['actual_access']=='NOT_VERIFIED','dataset boundary')
+          require(d['score'] is None and not d['detail_complete'] and not d['production_promoted'] and not d['reproduced'],'claim boundary')
+          out=Path('mr-conflict-audit')
+          out.mkdir()
+          (out/'evidence.json').write_text(json.dumps(d,indent=2)+'\n')
+          (out/'report.json').write_text(json.dumps(dict(status='OFFLINE_AUDIT_PASS',wald_upper_diagnostic=predicted,ci_resolved=False,clump_units_resolved=False,reported_consortium_pleiotropy=True,candidate_endpoints=2,actual_dataset_access=0,live_source_check_in_ci=False,reproduced=False),indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-mr-conflict-followup
+          path: mr-conflict-audit/
+          retention-days: 14
