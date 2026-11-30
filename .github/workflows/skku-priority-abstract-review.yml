@@ -1,0 +1,33 @@
+name: SKKU priority abstract review evidence binding
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/priority_abstract_review*'
+      - '.github/workflows/skku-priority-abstract-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bind:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-priority-abstract-review-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/priority_abstract_review.py
+      - name: Retrieve pinned artifacts
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15355465588/zip" > pop.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15357099442/zip" > audit.zip || exit 1
+      - run: python skku_paper/priority_abstract_review.py --pop pop.zip --audit audit.zip --out review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-priority-abstract-review
+          path: review/
+          retention-days: 14
+          if-no-files-found: error
