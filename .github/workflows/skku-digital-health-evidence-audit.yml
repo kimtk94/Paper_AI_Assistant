@@ -1,0 +1,34 @@
+name: SKKU Digital Health evidence replay
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/digital_health_evidence_audit.py'
+      - '.github/workflows/skku-digital-health-evidence-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-digital-health-evidence-audit-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile skku_paper/digital_health_evidence_audit.py
+      - name: Download immutable inputs
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15355465588/zip" > pop.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15356288997/zip" > links.zip || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15357174346/zip" > screen.zip || exit 1
+      - run: python skku_paper/digital_health_evidence_audit.py --pop pop.zip --links links.zip --screen screen.zip --out audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-digital-health-evidence-audit
+          path: audit/
+          retention-days: 14
+          if-no-files-found: error
