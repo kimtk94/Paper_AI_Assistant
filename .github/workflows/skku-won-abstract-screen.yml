@@ -1,0 +1,31 @@
+name: SKKU Won abstract screen
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/won_abstract_screen.py'
+      - '.github/workflows/skku-won-abstract-screen.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15338771701/zip" > anchors.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15337444538/zip" > staging.zip
+      - run: python skku_paper/won_abstract_screen.py --anchors anchors.zip --staging staging.zip --out won-screen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-won-abstract-screen
+          path: won-screen/
+          retention-days: 14
