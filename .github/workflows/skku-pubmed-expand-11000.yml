@@ -1,0 +1,42 @@
+name: SKKU PubMed expansion 11000
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - '.github/workflows/skku-pubmed-expand-11000.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-pubmed-expand-11000-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: skku-pubmed-expand-11000
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_pubmed_expand_11000.py -v
+      - name: Download pinned source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323425452/zip" > membership.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15323758009/zip" > staging559.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324472840/zip" > baseline.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15324044743/zip" > catalog.zip &&
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15337358300/zip" > final.zip &&
+          echo "97ff650738d9732788c5961ede5af31fad764afe33279c5cf1619891c581f12a  final.zip" | sha256sum -c -
+      - name: Collect and audit next 1000
+        run: python skku_paper/pubmed_expand_11000.py --membership membership.zip --staging559 staging559.zip --baseline baseline.zip --catalog catalog.zip --final final.zip --out expansion11000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-pubmed-expansion-11000
+          path: expansion11000/
+          retention-days: 14
+          if-no-files-found: warn
