@@ -1,0 +1,33 @@
+name: SKKU complete source recovery
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/verify_complete_source.py'
+      - '.github/workflows/skku-complete-source-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch immutable source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p recovery
+          for id in 15323425452 15323316934 15324051603 15324472840 15322354758 15323758009; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "recovery/$id.zip" || exit 1
+          done
+      - run: python skku_paper/verify_complete_source.py recovery > recovery-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-complete-source-recovery
+          path: recovery-report.json
+          retention-days: 14
