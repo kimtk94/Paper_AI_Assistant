@@ -1,12 +1,13 @@
 """Reinterpret frozen Wald screen with reference LD; no post-hoc discovery correction."""
 import argparse,collections,hashlib,json,math,pathlib,zipfile
 WALD="c2bd7d090f31a16dad9a504efa7e99c10791f75779d2692d794f144ddaf14740"
-LD="2b0f0be1f48d012c03334975e0d9c115531db00b28d55431706c04706e35e"
+LD="2b0f0be1f48d012c03334975e0d9c115531db00b28d08b55431706c04706e35e"
 POPS={"CEU","GBR","CHB","JPT","CHS","KHV","CDX"}
 HITS={("ABO","Ext4","rs673578"),("ABO","Ext8","rs557317"),("FURIN","Ext","rs8039305")}
 def check(x,m):
     if not x: raise ValueError(m)
 def read(path,expected):
+    check(len(expected)==64 and all(x in "0123456789abcdef" for x in expected),"invalid pinned SHA256 constant")
     actual=hashlib.sha256(path.read_bytes()).hexdigest()
     print(json.dumps(dict(archive=path.name,bytes=path.stat().st_size,expected_sha256=expected,actual_sha256=actual,match=actual==expected)),flush=True)
     check(actual==expected,"archive digest "+path.name)
