@@ -1,0 +1,33 @@
+name: SKKU official department label pilot
+on:
+  pull_request:
+    paths:
+      - 'skku_paper/department_registry_pilot.json'
+      - 'skku_paper/department_label_pilot.py'
+      - 'skku_paper/test_department_label_pilot.py'
+      - '.github/workflows/skku-department-label-pilot.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/skku-department-name-pilot-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -p test_department_label_pilot.py -v
+      - name: Download pinned affiliation evidence
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15356441877/zip" > base.zip
+      - run: python skku_paper/department_label_pilot.py --archive base.zip --out audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skku-department-label-pilot
+          path: audit/
+          if-no-files-found: error
+          retention-days: 14
