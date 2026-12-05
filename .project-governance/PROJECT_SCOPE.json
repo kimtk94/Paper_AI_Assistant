@@ -1,0 +1,13 @@
+{
+  "projects": [
+    {
+      "id": "paper-ai",
+      "repo": "kimtk94/Paper_AI_Assistant",
+      "canonical_state": "needs_scope_confirmation",
+      "required_paths": [
+        "AGENTS.md"
+      ],
+      "boundary": "Prioritize validated papers and PR closure; no fabricated evidence."
+    }
+  ]
+}
