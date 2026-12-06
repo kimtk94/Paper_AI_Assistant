@@ -1,0 +1,27 @@
+﻿name: SKKU OpenAlex pilot
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'skku_paper/**'
+      - '.github/workflows/skku-openalex-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s skku_paper -v
+      - run: python skku_paper/pilot.py --out pilot-output --limit 10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skku-openalex-pilot
+          path: pilot-output/
+          retention-days: 14
+
