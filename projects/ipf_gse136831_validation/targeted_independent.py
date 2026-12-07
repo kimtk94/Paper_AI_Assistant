@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """GSE136831 donor-aware six-gene RNA count audit. No dense 312k x 45k matrix.
 
-Public raw counts and annotations; only IPF / control, donors independent.
+Public raw counts and annotations; IPF / COPD / control, donors independent.
 This is mechanism triangulation, not paired plasma–lung evidence or biomarker proof.
 """
 from __future__ import annotations
@@ -19,6 +19,9 @@ FILES={
   'matrix':'GSE136831_RawCounts_Sparse.mtx.gz',
 }
 TARGETS=('FCN3','GPX3','CFH','HPR','CPN1','C3')
+DISEASES=('IPF','COPD','Control')
+LOCKED_CONTRASTS=(('category','Endothelial','FCN3'),('subclass','Fibroblast','GPX3'),('subclass','Fibroblast','CFH'))
+DISEASE_PAIRS=(('IPF','Control'),('IPF','COPD'),('COPD','Control'))
 
 def download_small(name):
     failures=[]
@@ -58,7 +61,7 @@ def get_median(z):return statistics.median(z) if z else None
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--out',default='output/ipf_gse136831_targeted');a=ap.parse_args()
     out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
-    audit={'accession':ACC,'date_utc':dt.datetime.now(dt.timezone.utc).isoformat(),'targets':TARGETS,'state':'HOLD_NOT_RUN', 'scope':'Independent lung scRNA IPF/control, not paired plasma'}
+    audit={'accession':ACC,'date_utc':dt.datetime.now(dt.timezone.utc).isoformat(),'targets':TARGETS,'state':'HOLD_NOT_RUN', 'scope':'Independent lung scRNA IPF/COPD/control, not paired plasma'}
     mtxt,mprov=download_small(FILES['meta']); gtxt,gprov=download_small(FILES['genes']);btxt,bprov=download_small(FILES['barcodes'])
     audit['input_provenance']={'meta':mprov,'genes':gprov,'barcodes':bprov}
     reader=csv.DictReader(io.StringIO(mtxt),delimiter='\t')
@@ -86,7 +89,7 @@ def main():
     idx_to_cell={};groups=defaultdict(lambda:{'cells':0,'umi':0.0})
     for col,bc in enumerate(bcodes,start=1):
         r=by_bar[bc]; diag=r['Disease_Identity'].strip()
-        if diag not in ('IPF','Control'):continue
+        if diag not in DISEASES:continue
         donor=r['Subject_Identity'].strip(); major=r['CellType_Category'].strip();sub=r['Subclass_Cell_Identity'].strip()
         if major=='Multiplet' or not major:continue
         try:umi=float(r['nUMI'])
@@ -161,7 +164,24 @@ def main():
           'log2_median_ratio_plus1':round(logfc,5),'status':'DESCRIPTIVE' if min(len(a),len(b))>=5 else 'SPARSE_DONOR_HOLD'}
         summary.append(x)
     write_csv('celltype_candidate_summary.csv',summary,['type','celltype','gene','n_ipf_donors','n_control_donors','ipf_median_cpm','control_median_cpm','log2_median_ratio_plus1','status'])
+    # Preserve the legacy IPF/control summary; add a fixed nine-row descriptive comparison.
+    inventory=[{'type':typ,'celltype':ct,'group':diag,'donor':donor,'n_cells':v['cells'],'n_umi':v['umi']} for (typ,ct,diag,donor),v in sorted(groups.items())]
+    write_csv('donor_celltype_inventory.csv',inventory,['type','celltype','group','donor','n_cells','n_umi'])
+    comparisons=[]
+    for typ,ct,gene in LOCKED_CONTRASTS:
+        g=grouped.get((typ,ct,gene),{})
+        for case,reference in DISEASE_PAIRS:
+            a,b=g.get(case,[]),g.get(reference,[])
+            ma,mb=get_median(a),get_median(b)
+            comparisons.append({'type':typ,'celltype':ct,'gene':gene,'case':case,'reference':reference,'n_case':len(a),'n_reference':len(b),'case_median_cpm':ma,'reference_median_cpm':mb,'log2_median_ratio_plus1':math.log2((1+ma)/(1+mb)) if ma is not None and mb is not None else None,'status':'DESCRIPTIVE' if min(len(a),len(b))>=5 else 'SPARSE_DONOR_HOLD'})
+    write_csv('locked_disease_comparisons.csv',comparisons,['type','celltype','gene','case','reference','n_case','n_reference','case_median_cpm','reference_median_cpm','log2_median_ratio_plus1','status'])
+    output_donors={d:len({r['donor'] for r in per_donor if r['group']==d}) for d in DISEASES}
+    audit['output_donor_counts']=output_donors
+    audit['locked_comparison_rows']=len(comparisons)
+    audit['n_inventory_rows']=len(inventory)
     audit['n_donor_gene_rows']=len(per_donor);audit['n_summary_rows']=len(summary)
+    if any(output_donors[d]==0 for d in DISEASES):raise RuntimeError('Missing disease group in quantitative output: '+str(output_donors))
+    audit['state']='COMPLETED_DESCRIPTIVE'
     audit['decision']='GO_DESCRIPTIVE_EXTERNAL_COMPARISON'
     audit['warnings']=['Independent dataset, not matched PXD010965 plasma samples',
          'Celltype_Category and Subclass_Cell_Identity must be harmonized to Habermann GSE135893 before replication claims',
@@ -170,8 +190,8 @@ def main():
          'No plasma protein origin inference from lung RNA alone']
     (out/'audit.json').write_text(json.dumps(audit,indent=2,ensure_ascii=False),encoding='utf-8')
     (out/'REPORT.md').write_text('# Independent GSE136831 IPF target transcript audit\n\n'+
-       f"- Status: {audit['decision']}\n- Matrix {audit['mtx_dimensions']}\n- IPF/Control donors {audit['disease_donor_counts']}\n"+
-       '- outputs: donor_gene_celltype.csv; celltype_candidate_summary.csv\n'+
+       f"- Status: {audit['decision']}\n- Matrix {audit['mtx_dimensions']}\n- IPF/COPD/Control donors {audit['disease_donor_counts']}\n"+
+       '- outputs: donor_gene_celltype.csv; celltype_candidate_summary.csv; donor_celltype_inventory.csv; locked_disease_comparisons.csv\n'+
        '- Counts are donor-level pseudobulk CPM medians with 15-cell minimum. No formal differential expression P values.\n',encoding='utf-8')
     print(json.dumps({'decision':audit['decision'],'parsed_nnz':nnz_seen,'target_nonzero_entries':hits,'n_summary_rows':len(summary),'selected':[r for r in summary if r['type']=='category' and r['gene'] in ('FCN3','GPX3') and r['celltype'] in ('Endothelial','Stromal','Epithelial')]},ensure_ascii=False))
 
