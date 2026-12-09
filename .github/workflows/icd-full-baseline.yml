@@ -1,5 +1,8 @@
 name: ICD full inventory baseline
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/icd-full-baseline.yml'
   schedule:
     - cron: '5 2 10 12 *' # one-time 2026-12-10 UTC; date gate below
   workflow_dispatch:
@@ -19,7 +22,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = schedule ] && [ "$(date -u +%F)" != 2026-12-10 ]; then
+          if [ "$EVENT" = pull_request ] || { [ "$EVENT" = schedule ] && [ "$(date -u +%F)" != 2026-12-10 ]; }; then
             echo 'permitted=false' >> "$GITHUB_OUTPUT"
           else
             echo 'permitted=true' >> "$GITHUB_OUTPUT"
