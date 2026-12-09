@@ -1,0 +1,34 @@
+name: ICD research triage
+on:
+  pull_request:
+    paths: ['src/icd_research_triage.py','src/icd_triage_queue.py','.github/workflows/icd-triage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_research_triage.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-question-results
+          run-id: 48262035004
+          github-token: ${{ github.token }}
+          path: input
+      - run: python src/icd_triage_queue.py --counts input/question_counts.csv --output results
+      - run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("results/triage_results.json"))
+          assert r["summary"]["candidate_count"]==144
+          assert r["summary"]["held"]==144
+          assert not r["top_100_review_ready"]
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-triage-results
+          path: results/
