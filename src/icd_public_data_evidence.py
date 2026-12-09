@@ -59,9 +59,9 @@ def bulk_gwas():
         try:
             raw=get(url,300_000_000)
             rows=parse_gwas(raw)
-            if len(rows)<1000:raise ValueError("unexpected bulk record count")
+            if len({r["accession"] for r in rows})<1000:raise ValueError(f"unexpected bulk record count: {len(rows)} rows")
             return raw,rows,url
-        except (OSError,ValueError,UnicodeError) as e:errors.append(str(e))
+        except (OSError,ValueError,UnicodeError) as e:errors.append(url+": "+str(e))
     raise RuntimeError("GWAS bulk download failed: "+"; ".join(errors))
 
 def parse_gwas(raw):
@@ -108,7 +108,7 @@ def gwas_match(plan,studies):
     by_id=collections.defaultdict(set);by_label=collections.defaultdict(set)
     for i,s in enumerate(studies):
         for ident in s["ontology_ids"]:by_id[ident].add(i)
-        for label in re.split(r"[,;|]",s["mapped_trait"] or ""):
+        for label in re.split(r"[;|]",s["mapped_trait"] or ""):
             if normalize(label):by_label[normalize(label)].add(i)
         if normalize(s["trait"]):by_label[normalize(s["trait"])].add(i)
     counts=[];hits=[]
@@ -180,10 +180,17 @@ def run(a):
     plan=plans(m,l,o);out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
     json_write(out/"public_data_plan.json",{"source_sha256":m["source_sha256"],"rows":plan})
     json_write(out/"pqtl_source_registry.json",PQTL)
-    if a.gwas_file:
-        raw=Path(a.gwas_file).read_bytes();studies=parse_gwas(raw);url="provided_bulk_file"
-    else:raw,studies,url=bulk_gwas()
+    gwas_error=None
+    try:
+        if a.gwas_file:
+            raw=Path(a.gwas_file).read_bytes();studies=parse_gwas(raw);url="provided_bulk_file"
+        else:raw,studies,url=bulk_gwas()
+    except (OSError,ValueError,RuntimeError) as e:
+        gwas_error=str(e);raw=b"";studies=[];url=None
     counts,hits=gwas_match(plan,studies)
+    if gwas_error:
+        for row in counts:
+            row.update(gwas_status="source_unavailable",gwas_studies=None,ontology_matched_studies=None,summary_stats_reported=None)
     write_csv(out/"gwas_disease_feasibility.csv",counts,list(counts[0]))
     json_write(out/"gwas_study_candidates.json",hits)
     # Only an explicitly bounded pilot is allowed; no full-inventory GEO or OT crawling.
@@ -194,9 +201,9 @@ def run(a):
     geos=[safe_call(geo,p) for p in pilot];ots=[safe_call(ot,p) for p in pilot]
     json_write(out/"geo_pilot.json",geos);json_write(out/"opentargets_pilot.json",ots)
     report={"retrieved_at":dt.datetime.now(dt.timezone.utc).isoformat(),"icd_source_sha256":m["source_sha256"],
-        "gwas_source":url,"gwas_sha256":hashlib.sha256(raw).hexdigest(),"gwas_source_studies":len({r["accession"] for r in studies}),
-        "eligible_inventory_codes":len(plan),"gwas_codes_with_candidates":sum(r["gwas_studies"]>0 for r in counts),
-        "gwas_codes_with_reported_summary_stats":sum(r["summary_stats_reported"]>0 for r in counts),
+        "gwas_source":url,"gwas_error":gwas_error,"gwas_sha256":hashlib.sha256(raw).hexdigest() if raw else None,"gwas_source_studies":len({r["accession"] for r in studies}),
+        "eligible_inventory_codes":len(plan),"gwas_codes_with_candidates":sum((r["gwas_studies"] or 0)>0 for r in counts),
+        "gwas_codes_with_reported_summary_stats":sum((r["summary_stats_reported"] or 0)>0 for r in counts),
         "gwas_code_study_pairs":len(hits),"pilot_codes":[p["code"] for p in pilot],
         "geo_status":dict(collections.Counter(r["status"] for r in geos)),"opentargets_status":dict(collections.Counter(r["status"] for r in ots)),
         "pqtl_registry_entries":len(PQTL),"independent_pqtl_projects":1,"verified_dataset_access":0,"validated_novelty_claims":0}
