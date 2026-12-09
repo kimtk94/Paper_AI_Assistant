@@ -1,0 +1,100 @@
+name: ICD migration evidence export
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/icd-migration-export.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: icd-migration-export
+  cancel-in-progress: false
+jobs:
+  export:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'migration/icd-export-action-20261210'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: kimtk94/Paper_AI_Assistant
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: migration/icd-export-action-20261210
+      - name: Prepare immutable source review snapshot
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/feature/icd-archived-evidence-screen-20261209
+          test "$(git rev-parse FETCH_HEAD)" = "9edccd23b30830459789b34162e0d6cd22cc1aaa"
+          git switch -c migration/icd-evidence-export-20261210 FETCH_HEAD
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Export archived public research metadata
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/icd-archive"
+          for run in 48265583773 48261013954 48262035004 48264663303 48284891663 48296062006 48296872962 48299731586 48300810832 48301488143 48365495817 48296423322 48281236248; do
+            mkdir -p "$RUNNER_TEMP/icd-archive/$run"
+            gh run download "$run" -R "$SOURCE" --dir "$RUNNER_TEMP/icd-archive/$run"
+          done
+          python - <<'PY'
+          import hashlib,json,os,shutil,textwrap
+          from pathlib import Path
+          src=Path(os.environ["RUNNER_TEMP"])/"icd-archive"
+          dest=Path("migration/evidence")
+          runs=[48265583773,48261013954,48262035004,48264663303,48284891663,48296062006,48296872962,48299731586,48300810832,48301488143,48365495817,48296423322,48281236248]
+          files=[]
+          for run in runs:
+              fs=sorted(p for p in (src/str(run)).rglob("*") if p.is_file())
+              assert fs,run
+              for f in fs:
+                  rel=f.relative_to(src)
+                  assert f.suffix in {".json",".jsonl",".csv",".tsv"},str(rel)
+                  raw=f.read_bytes()
+                  include=f.name!="mondo.sssom.tsv"
+                  if include:
+                      target=dest/rel
+                      target.parent.mkdir(parents=True,exist_ok=True)
+                      shutil.copyfile(f,target)
+                  files.append(dict(run_id=run,path=rel.as_posix(),sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw),imported=include))
+          assert len(files)==73,len(files)
+          assert sum(x["imported"] for x in files)==72
+          manifest=dict(source_repository="kimtk94/Paper_AI_Assistant",source_main="af5255bc19019381e843862efe1bcd94131db2a7",source_review_head="9edccd23b30830459789b34162e0d6cd22cc1aaa",source_runs=runs,files=files)
+          (dest/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          attr=Path(".gitattributes")
+          with attr.open("a") as f:f.write("\n# Preserve archived evidence checksums\nmigration/evidence/** -text\n")
+          lines=Path(".github/workflows/icd-archived-review.yml").read_text().splitlines()
+          i=next(i for i,l in enumerate(lines) if l.strip()=="python - <<'PY'")
+          j=next(j for j in range(i+1,len(lines)) if lines[j].strip()=="PY")
+          body=textwrap.dedent("\n".join(lines[i+1:j]))+"\n"
+          compile(body,"icd_archived_review.py","exec")
+          Path("src/icd_archived_review.py").write_text(body)
+          for row in files:
+              if row["imported"]:
+                  assert hashlib.sha256((dest/row["path"]).read_bytes()).hexdigest()==row["sha256"]
+          print("EXPORT_VERIFIED",len(runs),len(files),sum(x["imported"] for x in files),sum(x["bytes"] for x in files if x["imported"]))
+          PY
+      - name: Publish immutable export branch
+        run: |
+          set -euo pipefail
+          git add -- .gitattributes migration/evidence src/icd_archived_review.py
+          git diff --cached --check -- .gitattributes src/icd_archived_review.py
+          # Archived bytes are intentionally immutable, including CRLF and original whitespace.
+          python - <<'PY'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          m=json.loads(Path('migration/evidence/manifest.json').read_text())
+          for row in m['files']:
+              if row['imported']:
+                  blob=subprocess.check_output(['git','show',':migration/evidence/'+row['path']])
+                  assert hashlib.sha256(blob).hexdigest()==row['sha256'],row['path']
+          print('INDEX_HASH_PASS',sum(x['imported'] for x in m['files']))
+          PY
+          git commit -m "Export archived ICD research evidence with source checksums"
+          git push origin HEAD:refs/heads/migration/icd-evidence-export-20261210
+          git rev-parse HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icd-migration-manifest
+          path: migration/evidence/manifest.json
