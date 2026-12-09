@@ -1,0 +1,100 @@
+name: ICD precision collection
+on:
+  workflow_dispatch:
+    inputs:
+      plan_run:
+        description: 'Successful ICD baseline followup run ID'
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/icd-precision.yml'
+      - 'src/icd_precision_screen.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: icd-pubmed-screen
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_precision_screen.py selftest
+  prepare:
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source plan and time window
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_RUN: ${{ inputs.plan_run }}
+        run: |
+          [[ "$PLAN_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PLAN_RUN" | jq -e '.name == "ICD baseline followup" and .conclusion == "success" and .head_branch == "main"'
+          PYTHONPATH=src python -c 'from icd_precision_screen import allowed; assert allowed(), "Outside NCBI large-job window"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-followup-plan
+          run-id: ${{ inputs.plan_run }}
+          github-token: ${{ github.token }}
+          path: plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: precision-manifest
+          path: plan/precision_manifest.json
+          overwrite: true
+  collect:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: precision-manifest
+          path: plan
+      - if: github.run_attempt > 1
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: precision-part-${{ matrix.shard }}
+          path: parts
+      - run: mkdir -p parts && touch parts/precision-part-${{ matrix.shard }}.jsonl
+      - run: python src/icd_precision_screen.py batch --manifest plan/precision_manifest.json --shard ${{ matrix.shard }} --shards 8 --output parts/precision-part-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: precision-part-${{ matrix.shard }}
+          path: parts/precision-part-*.jsonl
+          overwrite: true
+  aggregate:
+    needs: [prepare, collect]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: precision-manifest
+          path: plan
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: precision-part-*
+          path: parts
+          merge-multiple: true
+      - run: python src/icd_precision_screen.py aggregate --manifest plan/precision_manifest.json --input-dir parts --output results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: precision-results
+          path: results/
+          overwrite: true
