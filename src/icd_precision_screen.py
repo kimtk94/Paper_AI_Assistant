@@ -53,7 +53,7 @@ def batch(a):
             r=json.loads(line)
             if r["plan_sha256"]!=digest:raise ValueError("checkpoint source mismatch")
             prior[(r["code"],r["metric"],r["query"])]=r
-    rows=plan["rows"][a.shard::a.shards];new=0
+    rows=plan["rows"][a.shard::a.shards];new=errors=0
     with path.open("a",encoding="utf-8") as f:
         for row in rows:
             for metric,query in queries(row,plan["snapshot_date"]).items():
@@ -67,8 +67,9 @@ def batch(a):
                     "metric":metric,"query":query,"snapshot_date":plan["snapshot_date"],
                     "retrieved_at":dt.datetime.now(dt.timezone.utc).isoformat(),**r}
                 f.write(json.dumps(record,ensure_ascii=False)+"\n");f.flush();new+=1
-    print(json.dumps({"shard":a.shard,"codes":len(rows),"new_queries":new}))
-    return 0
+                errors+=r["status"]=="request_error"
+    print(json.dumps({"shard":a.shard,"codes":len(rows),"new_queries":new,"request_errors":errors}))
+    return int(bool(errors))
 
 def eligible(r):
     return (r["missing_or_error_queries"]==0 and r["warning_queries"]==0
