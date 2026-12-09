@@ -1,0 +1,39 @@
+name: ICD abstract evidence pilot
+on:
+  pull_request:
+    paths: ['src/icd_abstract_review.py','.github/workflows/icd-abstract-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: icd-pubmed-screen
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_abstract_review.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-literature-review-plan
+          run-id: 48296423322
+          github-token: ${{ github.token }}
+          path: input
+      - run: python src/icd_abstract_review.py --plan input/literature_review_plan.json --output results --pilot 3 --limit 10
+      - run: |
+          python - <<'PY'
+          import json
+          s=json.load(open("results/abstract_review_summary.json"))
+          assert s["planned"]==s["returned"]==3
+          assert s["errors"]==0
+          assert s["sampled_papers"]>0
+          assert s["validated_novelty_claims"]==0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-abstract-review-pilot
+          path: results/
