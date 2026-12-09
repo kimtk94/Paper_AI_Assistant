@@ -1,0 +1,41 @@
+name: ICD analysis protocols
+on:
+  pull_request:
+    paths: ['src/icd_analysis_plan.py','.github/workflows/icd-analysis-plan.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  protocols:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_analysis_plan.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-integrated-review
+          run-id: 48299731586
+          github-token: ${{ github.token }}
+          path: input/integrated
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-cohort-review
+          run-id: 48300810832
+          github-token: ${{ github.token }}
+          path: input/cohort
+      - run: |
+          python src/icd_analysis_plan.py --input input/integrated/integrated_review.json --cohorts input/cohort/cohort_review.json --output results
+          python - <<'PY'
+          import json
+          s=json.load(open('results/analysis_protocols.json'))['summary']
+          assert s['candidate_count']==144
+          assert s['held_for_data']==144
+          assert len(s['protocol_families'])==6
+          assert s['power_calculations_completed']==s['analyses_executed']==s['validated_novelty_claims']==0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-analysis-protocols
+          path: results/
