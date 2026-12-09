@@ -1,0 +1,80 @@
+name: ICD MeSH and question screening
+on:
+  pull_request:
+    paths:
+      - 'src/icd_mesh_candidates.py'
+      - 'src/icd_question_counts.py'
+      - '.github/workflows/icd-mesh-questions.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: icd-pubmed-screen
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_mesh_candidates.py --selftest
+      - run: python src/icd_question_counts.py selftest
+      - run: python src/icd_literature_screen.py prepare --manifest out/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: question-manifest
+          path: out/manifest.json
+  mesh:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: question-manifest
+          path: out
+      - run: python src/icd_mesh_candidates.py --manifest out/manifest.json --mesh out/desc2026.gz --output results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icd-mesh-results
+          path: results/
+  questions:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: question-manifest
+          path: out
+      - run: python src/icd_question_counts.py batch --manifest out/manifest.json --shard ${{ matrix.shard }} --shards 8 --output out/question-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: question-part-${{ matrix.shard }}
+          path: out/question-*.jsonl
+  aggregate:
+    needs: [prepare, questions]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: question-manifest
+          path: out
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: question-part-*
+          path: parts
+          merge-multiple: true
+      - run: python src/icd_question_counts.py aggregate --manifest out/manifest.json --input-dir parts --output results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-question-results
+          path: results/
