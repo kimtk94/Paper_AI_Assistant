@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from icd_literature_screen import PILOT, TECH, esearch, json_write
 
-EAS='("East Asian"[tiab] OR "East Asians"[tiab] OR "East Asia"[tiab] OR Korean[tiab] OR Japanese[tiab] OR Chinese[tiab] OR "Asian Continental Ancestry Group"[MeSH Terms])'
+EAS='("East Asian"[tiab] OR "East Asians"[tiab] OR "East Asia"[tiab] OR Korean[tiab] OR Japanese[tiab] OR Chinese[tiab] OR Taiwanese[tiab] OR "East Asian ancestry"[tiab])'
 EUR='("European ancestry"[tiab] OR "European descent"[tiab] OR "European population"[tiab] OR "European populations"[tiab])'
 PQTL='(pQTL[tiab] OR pQTLs[tiab] OR "protein quantitative trait locus"[tiab] OR "protein quantitative trait loci"[tiab])'
 EQTL='(eQTL[tiab] OR eQTLs[tiab] OR "expression quantitative trait locus"[tiab] OR "expression quantitative trait loci"[tiab])'
@@ -105,7 +105,7 @@ def aggregate(a):
                 "per_1000_recent":round(1000*n/denom,5) if consistent and denom else None,
                 "per_1000_component_1":round(1000*n/components[0],5) if consistent and components[0] else None,
                 "status":"candidate_query_only" if consistent else "hold",
-                "mapping_status":row["mapping_status"]})
+                "mapping_status":row["mapping_status"],"snapshot_date":manifest["snapshot_date"]})
     with (out/"question_counts.csv").open("w",encoding="utf-8-sig",newline="") as f:
         writer=csv.DictWriter(f,fieldnames=list(results[0]) if results else ["code"])
         writer.writeheader();writer.writerows(results)
@@ -118,7 +118,7 @@ def aggregate(a):
 
 def selftest():
     q=queries({"query_base":PILOT["I63"]})
-    assert len(QUESTIONS)==12 and len(q)==39
+    assert len(QUESTIONS)==12 and len(q)==38
     assert "2025/12/31" in q["pqtl_mr"] and PQTL in q["pqtl_mr"] and TECH["mr"] in q["pqtl_mr"]
     assert EAS in q["gwas_eur_eas"] and EUR in q["gwas_eur_eas"]
     assert len({k for k in q})==len(q)
