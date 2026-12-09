@@ -14,10 +14,9 @@ import re
 from pathlib import Path
 from icd_literature_screen import download, json_write
 
-ROOT="https://raw.githubusercontent.com/monarch-initiative/mondo/master/src/ontology/mappings/"
-FILES={"who":"mondo_exactmatch_icd10who.sssom.tsv","mesh":"mondo_exactmatch_mesh.sssom.tsv"}
+URL="https://data.monarchinitiative.org/mappings/latest/mondo.sssom.tsv"
 WHO_ID=re.compile(r"^ICD10WHO:([A-Z][0-9]{2}(?:\.[A-Z0-9]+)?)$",re.I)
-MESH_ID=re.compile(r"^MESH:(D[0-9]+)$",re.I)
+MESH_ID=re.compile(r"^(?:MESH|MeSH):(D[0-9]+)$",re.I)
 
 def parse(raw, kind):
     lines=raw.decode("utf-8-sig").splitlines()
@@ -95,16 +94,15 @@ def main_run(a):
     manifest=json.loads(Path(a.manifest).read_text(encoding="utf-8"))
     lexical=json.loads(Path(a.lexical).read_text(encoding="utf-8"))
     out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
-    sources={};parsed={}
-    for kind,filename in FILES.items():
-        url=ROOT+filename
-        raw=download(url,64_000_000)
+    raw=download(URL,128_000_000)
+    parsed={};sources={}
+    for kind in ("who","mesh"):
         records,header=parse(raw,kind)
-        if not records:raise ValueError(f"No exact {kind} records")
+        if not records:raise ValueError(f"No explicit exact {kind} records in canonical release")
         parsed[kind]=records
-        sources[kind]={"url":url,"sha256":hashlib.sha256(raw).hexdigest(),
+        sources[kind]={"url":URL,"sha256":hashlib.sha256(raw).hexdigest(),
             "exact_records":len(records),"sssom_metadata":header}
-        (out/filename).write_bytes(raw)
+    (out/"mondo.sssom.tsv").write_bytes(raw)
     rows=build(manifest,lexical,parsed["who"],parsed["mesh"])
     summary={"category_count":len(rows),"status_counts":dict(collections.Counter(r["status"] for r in rows)),
              "who_exact_records":len(parsed["who"]),"mesh_exact_records":len(parsed["mesh"]),
