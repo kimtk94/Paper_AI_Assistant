@@ -1,0 +1,75 @@
+name: ICD full inventory baseline
+on:
+  schedule:
+    - cron: '5 2 * * 6'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: icd-pubmed-screen
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_literature_screen.py selftest
+      - run: python src/icd_literature_screen.py prepare --manifest out/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-icd-manifest
+          path: out/manifest.json
+  collect:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-icd-manifest
+          path: out
+      - name: Respect NCBI large-job window
+        run: |
+          python - <<'PY'
+          import datetime as d
+          from zoneinfo import ZoneInfo
+          while True:
+              now = d.datetime.now(ZoneInfo("America/New_York"))
+              if now.weekday() >= 5 or now.hour >= 21 or now.hour < 4:
+                  break
+              print("Outside large-job start window; stopping without API requests.")
+              raise SystemExit(1)
+          PY
+      - run: python src/icd_literature_screen.py batch --manifest out/manifest.json --mode all --shard ${{ matrix.shard }} --shards 16 --output out/part-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-icd-part-${{ matrix.shard }}
+          path: out/part-*.jsonl
+  aggregate:
+    needs: [prepare, collect]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-icd-manifest
+          path: out
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: full-icd-part-*
+          path: parts
+          merge-multiple: true
+      - run: python src/icd_literature_screen.py aggregate --manifest out/manifest.json --mode all --input-dir parts --output-dir results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-icd-results
+          path: results/
