@@ -1,0 +1,36 @@
+name: ICD cohort validation
+on:
+  pull_request:
+    paths: ['src/icd_cohort_validation.py','.github/workflows/icd-cohort-validation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_cohort_validation.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-integrated-review
+          run-id: 48299731586
+          github-token: ${{ github.token }}
+          path: input
+      - run: |
+          python src/icd_cohort_validation.py --input input/integrated_review.json --output results
+          python - <<'PY'
+          import json
+          r=json.load(open('results/cohort_review.json'))
+          assert r['summary']['candidate_count']==144
+          assert r['summary']['held']==144
+          assert r['summary']['data_review_complete']==0
+          assert r['summary']['reviewed_independent_pairs']==0
+          assert r['summary']['validated_novelty_claims']==0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-cohort-review
+          path: results/
