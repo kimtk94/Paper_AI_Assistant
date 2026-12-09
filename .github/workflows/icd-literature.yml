@@ -1,0 +1,71 @@
+name: ICD literature screening
+on:
+  pull_request:
+    paths:
+      - 'src/icd_literature_screen.py'
+      - '.github/workflows/icd-literature.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'pilot (12 codes) or all (provisional title screening)'
+        type: choice
+        options: [pilot, all]
+        default: pilot
+permissions:
+  contents: read
+concurrency:
+  group: icd-pubmed-screen
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_literature_screen.py selftest
+      - run: python src/icd_literature_screen.py prepare --manifest out/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icd-manifest
+          path: out/manifest.json
+  collect:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-manifest
+          path: out
+      - run: python src/icd_literature_screen.py batch --manifest out/manifest.json --mode "${{ inputs.mode || 'pilot' }}" --shard ${{ matrix.shard }} --shards 8 --output out/part-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-part-${{ matrix.shard }}
+          path: out/part-*.jsonl
+  aggregate:
+    needs: [prepare, collect]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-manifest
+          path: out
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: icd-part-*
+          path: parts
+          merge-multiple: true
+      - run: python src/icd_literature_screen.py aggregate --manifest out/manifest.json --mode "${{ inputs.mode || 'pilot' }}" --input-dir parts --output-dir results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-results
+          path: results/
