@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/icd_literature_screen.py'
+      - 'src/icd_matched_gap.py'
       - '.github/workflows/icd-literature.yml'
   workflow_dispatch:
     inputs:
@@ -22,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python src/icd_literature_screen.py selftest
+      - run: python src/icd_matched_gap.py --selftest
       - run: python src/icd_literature_screen.py prepare --manifest out/manifest.json
       - uses: actions/upload-artifact@v4
         with:
@@ -64,6 +66,7 @@ jobs:
           path: parts
           merge-multiple: true
       - run: python src/icd_literature_screen.py aggregate --manifest out/manifest.json --mode "${{ inputs.mode || 'pilot' }}" --input-dir parts --output-dir results
+      - run: python src/icd_matched_gap.py --input results/icd_pubmed_counts.csv --output results --allow-seed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
