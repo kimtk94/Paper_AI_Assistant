@@ -1,0 +1,53 @@
+name: ICD public data evidence
+on:
+  pull_request:
+    paths:
+      - 'src/icd_public_data_evidence.py'
+      - '.github/workflows/icd-public-data.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: icd-public-data-evidence
+  cancel-in-progress: false
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_public_data_evidence.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-ontology-crosswalk
+          run-id: 48264663303
+          github-token: ${{ github.token }}
+          path: ontology
+      - name: Collect public evidence metadata
+        run: |
+          find ontology -type f -name '*.json' -print
+          manifest="$(find ontology -name manifest.json -type f)"
+          lexical="$(find ontology -name mesh_candidates.json -type f)"
+          crosswalk="$(find ontology -name ontology_crosswalk.json -type f)"
+          test -f "$manifest" && test -f "$lexical" && test -f "$crosswalk"
+          python src/icd_public_data_evidence.py --manifest "$manifest" --lexical "$lexical" --ontology "$crosswalk" --output results --pilot 3
+      - name: Gate metadata retrieval
+        run: |
+          python - <<'PY'
+          import json
+          p=json.load(open("results/public_data_summary.json"))
+          assert p["eligible_inventory_codes"]==1298
+          assert p["gwas_source_studies"]>1000
+          assert p["gwas_codes_with_candidates"]>0
+          assert len(p["pilot_codes"])==3
+          assert p["geo_status"].get("request_or_schema_error",0)==0
+          assert p["opentargets_status"].get("request_or_schema_error",0)==0
+          assert p["validated_novelty_claims"]==0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-public-data-evidence
+          path: results/
+          overwrite: true
