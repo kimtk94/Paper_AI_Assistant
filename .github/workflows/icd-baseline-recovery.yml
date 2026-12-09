@@ -127,8 +127,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: recovered-part-*
-          path: parts
+          path: recovered
           merge-multiple: true
+      - name: Overlay recovered shards on original data
+        run: cp recovered/part-*.jsonl parts/
       - run: python src/icd_baseline_audit.py --manifest out/manifest.json --parts parts --output results/audit
       - run: python src/icd_literature_screen.py aggregate --manifest out/manifest.json --mode all --input-dir parts --output-dir results
       - uses: actions/upload-artifact@v4
