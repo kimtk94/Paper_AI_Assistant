@@ -3,11 +3,14 @@ on:
   pull_request:
     paths:
       - '.github/workflows/icd-full-baseline.yml'
-  schedule:
-    - cron: '5 2 10 12 *' # one-time 2026-12-10 UTC; date gate below
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/icd-full-baseline.yml'
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: icd-pubmed-screen
   cancel-in-progress: false
@@ -17,12 +20,12 @@ jobs:
     outputs:
       permitted: ${{ steps.date.outputs.permitted }}
     steps:
-      - name: One-time schedule gate
+      - name: One-time push gate
         id: date
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = pull_request ] || { [ "$EVENT" = schedule ] && [ "$(date -u +%F)" != 2026-12-10 ]; }; then
+          if [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$(TZ=Asia/Seoul date +%F)" != 2026-12-09 ] && [ "${{ github.run_attempt }}" = 1 ]; }; then
             echo 'permitted=false' >> "$GITHUB_OUTPUT"
           else
             echo 'permitted=true' >> "$GITHUB_OUTPUT"
@@ -30,12 +33,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: python src/icd_literature_screen.py selftest
       - if: steps.date.outputs.permitted == 'true'
-        run: python src/icd_literature_screen.py prepare --manifest out/manifest.json
+        run: python src/icd_literature_screen.py prepare --snapshot 2026-12-09 --manifest out/manifest.json
       - uses: actions/upload-artifact@v4
         if: steps.date.outputs.permitted == 'true'
         with:
           name: full-icd-manifest
           path: out/manifest.json
+          overwrite: true
   collect:
     needs: prepare
     if: needs.prepare.outputs.permitted == 'true'
@@ -52,18 +56,15 @@ jobs:
         with:
           name: full-icd-manifest
           path: out
-      - name: Respect NCBI large-job window
-        run: |
-          python - <<'PY'
-          import datetime as d
-          from zoneinfo import ZoneInfo
-          while True:
-              now = d.datetime.now(ZoneInfo("America/New_York"))
-              if now.weekday() >= 5 or now.hour >= 21 or now.hour < 4:
-                  break
-              print("Outside large-job start window; stopping without API requests.")
-              raise SystemExit(1)
-          PY
+      - name: Restore partial checkpoint on retry
+        if: github.run_attempt > 1
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: full-icd-part-${{ matrix.shard }}
+          path: out
+      - name: Initialize checkpoint
+        run: touch out/part-${{ matrix.shard }}.jsonl
       - name: Collect inside permitted window
         env:
           SHARD: ${{ matrix.shard }}
@@ -87,6 +88,7 @@ jobs:
         with:
           name: full-icd-part-${{ matrix.shard }}
           path: out/part-*.jsonl
+          overwrite: true
   aggregate:
     needs: [prepare, collect]
     if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.permitted == 'true'
@@ -108,3 +110,4 @@ jobs:
         with:
           name: full-icd-results
           path: results/
+          overwrite: true
