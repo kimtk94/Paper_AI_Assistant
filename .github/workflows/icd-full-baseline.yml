@@ -1,7 +1,7 @@
 name: ICD full inventory baseline
 on:
   schedule:
-    - cron: '5 2 * * 6'
+    - cron: '5 2 10 12 *' # one-time 2026-12-10 UTC; date gate below
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,16 +11,31 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    outputs:
+      permitted: ${{ steps.date.outputs.permitted }}
     steps:
+      - name: One-time schedule gate
+        id: date
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = schedule ] && [ "$(date -u +%F)" != 2026-12-10 ]; then
+            echo 'permitted=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'permitted=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
       - run: python src/icd_literature_screen.py selftest
-      - run: python src/icd_literature_screen.py prepare --manifest out/manifest.json
+      - if: steps.date.outputs.permitted == 'true'
+        run: python src/icd_literature_screen.py prepare --manifest out/manifest.json
       - uses: actions/upload-artifact@v4
+        if: steps.date.outputs.permitted == 'true'
         with:
           name: full-icd-manifest
           path: out/manifest.json
   collect:
     needs: prepare
+    if: needs.prepare.outputs.permitted == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -46,7 +61,24 @@ jobs:
               print("Outside large-job start window; stopping without API requests.")
               raise SystemExit(1)
           PY
-      - run: python src/icd_literature_screen.py batch --manifest out/manifest.json --mode all --shard ${{ matrix.shard }} --shards 16 --output out/part-${{ matrix.shard }}.jsonl
+      - name: Collect inside permitted window
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          PYTHONPATH=src python - <<'PY'
+          import datetime as d, os, argparse
+          from zoneinfo import ZoneInfo
+          import icd_literature_screen as m
+          original = m.download
+          def guarded(url, limit):
+              now = d.datetime.now(ZoneInfo("America/New_York"))
+              if now.weekday() < 5 and not (now.hour >= 21 or now.hour < 5):
+                  raise SystemExit("NCBI window ended; preserve partial records")
+              return original(url, limit)
+          m.download = guarded
+          shard = int(os.environ["SHARD"])
+          m.batch(argparse.Namespace(manifest="out/manifest.json",mode="all",shard=shard,shards=16,output=f"out/part-{shard}.jsonl"))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -54,7 +86,7 @@ jobs:
           path: out/part-*.jsonl
   aggregate:
     needs: [prepare, collect]
-    if: always() && needs.prepare.result == 'success'
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.permitted == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
