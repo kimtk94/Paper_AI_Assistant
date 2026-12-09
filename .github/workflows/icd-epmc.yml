@@ -2,10 +2,12 @@ name: ICD Europe PMC priority screening
 on:
   pull_request:
     paths: ['src/icd_epmc_screen.py', '.github/workflows/icd-epmc.yml']
-  push:
-    branches: [main]
-    paths: ['.github/workflows/icd-epmc.yml']
   workflow_dispatch:
+    inputs:
+      checkpoint_run:
+        description: 'Previous Europe PMC run containing saved checkpoints'
+        required: true
+        default: '48284891663'
 permissions:
   contents: read
   actions: read
@@ -15,11 +17,12 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - run: python src/icd_epmc_screen.py selftest
-      - run: python src/icd_epmc_screen.py smoke
+      - if: github.event_name == 'pull_request'
+        run: python src/icd_epmc_screen.py smoke
       - uses: actions/download-artifact@v4
         with:
           name: full-icd-manifest
@@ -33,6 +36,18 @@ jobs:
           github-token: ${{ github.token }}
           path: input/results
       - run: python src/icd_epmc_screen.py prepare --manifest input/manifest.json --baseline input/results/icd_pubmed_counts.csv --output plan/epmc.json --scope priority --corpus med
+      - if: github.event_name != 'pull_request'
+        uses: actions/download-artifact@v4
+        with:
+          name: epmc-priority-evidence
+          run-id: ${{ inputs.checkpoint_run }}
+          github-token: ${{ github.token }}
+          path: previous
+      - if: github.event_name != 'pull_request'
+        run: |
+          cmp previous/plan/epmc.json plan/epmc.json
+          mkdir -p parts
+          cp previous/parts/epmc-part-0.jsonl parts/
       - if: github.event_name != 'pull_request'
         run: python src/icd_epmc_screen.py batch --manifest plan/epmc.json --shard 0 --shards 1 --output parts/epmc-part-0.jsonl
       - if: always() && github.event_name != 'pull_request'
