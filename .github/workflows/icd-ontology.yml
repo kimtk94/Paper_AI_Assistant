@@ -1,0 +1,27 @@
+name: ICD ontology crosswalk
+on:
+  pull_request:
+    paths:
+      - 'src/icd_ontology_crosswalk.py'
+      - '.github/workflows/icd-ontology.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  crosswalk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_ontology_crosswalk.py --selftest
+      - run: python src/icd_literature_screen.py prepare --manifest out/manifest.json
+      - run: python src/icd_mesh_candidates.py --manifest out/manifest.json --mesh out/desc2026.gz --output out/lexical
+      - run: python src/icd_ontology_crosswalk.py --manifest out/manifest.json --lexical out/lexical/mesh_candidates.json --output results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-ontology-crosswalk
+          path: |
+            results/
+            out/manifest.json
+            out/lexical/
