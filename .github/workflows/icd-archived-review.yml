@@ -1,0 +1,104 @@
+name: ICD archived research gap review
+on:
+  pull_request:
+    paths: ['.github/workflows/icd-archived-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-results
+          run-id: 48261013954
+          github-token: ${{ github.token }}
+          path: input/pilot
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-question-results
+          run-id: 48262035004
+          github-token: ${{ github.token }}
+          path: input/questions
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-abstract-review-pilot
+          run-id: 48296872962
+          github-token: ${{ github.token }}
+          path: input/abstracts
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-integrated-review
+          run-id: 48299731586
+          github-token: ${{ github.token }}
+          path: input/integrated
+      - name: Review archived evidence only
+        run: |
+          python - <<'PY'
+          import csv,json,statistics,math,hashlib
+          from pathlib import Path
+          from collections import defaultdict,Counter
+          def rows(p):
+              with open(p,encoding='utf-8-sig') as f:return list(csv.DictReader(f))
+          pilot=rows('input/pilot/icd_pubmed_counts.csv')
+          gaps=rows('input/pilot/matched_gaps.csv')
+          qs=rows('input/questions/question_counts.csv')
+          abstracts=json.load(open('input/abstracts/abstract_review.json'))
+          integrated=json.load(open('input/integrated/integrated_review.json'))
+          assert len(pilot)==12 and len(gaps)==96 and len(qs)==144
+          idx={r['code']:r for r in pilot}
+          found=[]
+          for g in gaps:
+              if g['status']!='candidate_gap':continue
+              t=g['technology']
+              peers=[idx[c] for c in g['peer_codes'].split(';') if c]
+              target=idx[g['code']]
+              same=[r for r in peers if r['chapter']==target['chapter']]
+              rates=[int(r['tech_'+t])/int(r['total']) for r in same]
+              exp=int(target['total'])*statistics.median(rates) if len(rates)>=3 else None
+              item={**g,'peer_details':[{'code':r['code'],'label':r['label'],'total':int(r['total']),'technology_hits':int(r['tech_'+t]),'chapter':r['chapter']} for r in peers],
+                    'same_chapter_expected':exp,'same_chapter_supported':bool(exp is not None and exp>=10 and int(g['observed'])/exp<=.25 and all(x>0 for x in rates)),
+                    'recent_period_technology_count_available':False,'validated_novelty':False}
+              found.append(item)
+          assert len(found)==2
+          byq=defaultdict(list)
+          for q in qs:byq[q['question']].append(q)
+          review=[]
+          for q in qs:
+              if q['status']!='candidate_query_only' or not q['intersection'] or not q['recent_total']:continue
+              n=int(q['intersection']);d=int(q['recent_total'])
+              if not d:continue
+              b=idx[q['code']]
+              peers=[]
+              for p in byq[q['question']]:
+                  if p['code']==q['code'] or p['status']!='candidate_query_only' or not p['intersection'] or not p['recent_total']:continue
+                  a=idx[p['code']]
+                  if any(abs(math.log(int(a[k])/int(b[k])))>math.log(2) for k in ['total','2021_2025']):continue
+                  if abs(math.log((int(a['2021_2025'])/int(a['2016_2020']))/(int(b['2021_2025'])/int(b['2016_2020']))))>math.log(2):continue
+                  if abs(math.log1p(1000*int(a['tech_clinical_trial'])/int(a['total']))-math.log1p(1000*int(b['tech_clinical_trial'])/int(b['total'])))>math.log(3):continue
+                  if int(p['recent_total'])>0:peers.append(p)
+              expected=d*statistics.median(int(p['intersection'])/int(p['recent_total']) for p in peers) if len(peers)>=3 else None
+              ratio=n/expected if expected else None
+              status='insufficient_peers' if len(peers)<3 else 'candidate_gap' if expected>=10 and ratio<=.25 and sum(int(p['intersection'])>0 for p in peers)>=3 else 'no_screening_gap'
+              review.append({'code':q['code'],'label':q['label'],'question':q['question'],'observed':n,'recent_total':d,'expected':round(expected,3) if expected is not None else None,'ratio':round(ratio,5) if ratio is not None else None,'peer_codes':[p['code'] for p in peers],'same_chapter_peers':sum(idx[p['code']]['chapter']==b['chapter'] for p in peers),'status':status,'validated_novelty':False})
+          literature=[]
+          for a in abstracts:
+              literature.append({k:a.get(k) for k in ('code','question','sampled_papers','potential_overlap_papers','retrieval_complete','unique_papers')})
+          r={'technology_gaps':found,'question_gaps':[q for q in review if q['status']=='candidate_gap'],'question_comparisons':review,'literature_pilots':literature,
+             'summary':{'pilot_codes':len(pilot),'technology_comparisons':len(gaps),'technology_gaps':len(found),'question_rows':len(qs),'question_comparisons':len(review),'question_holds':len(qs)-len(review),'question_status':dict(Counter(q['status'] for q in review)),'literature_pilots':len(literature),'validated_novelty_claims':0,'new_literature_requests':0},
+             'source_sha256':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in Path('input').rglob('*') if p.is_file()}}
+          Path('results').mkdir(exist_ok=True)
+          Path('results/archived_review.json').write_text(json.dumps(r,ensure_ascii=False,indent=2))
+          print('ARCHIVED_SUMMARY '+json.dumps(r['summary']))
+          for g in found:print('TECHNOLOGY_GAP '+json.dumps(g,ensure_ascii=False))
+          for q in r['question_gaps']:print('QUESTION_GAP '+json.dumps(q,ensure_ascii=False))
+          for a in literature:print('LITERATURE_PILOT '+json.dumps(a,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-archived-review
+          path: results/
