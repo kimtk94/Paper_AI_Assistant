@@ -72,7 +72,7 @@ def fetch(q):
     error=""
     for attempt in range(3):
         # Single active shard globally; conservative throughput, no parallel IPs.
-        time.sleep(1.2)
+        time.sleep(2.5)
         try:
             req=urllib.request.Request(url,headers={"User-Agent":"ICDResearchEvidence/1.0","Accept":"application/json"})
             with urllib.request.urlopen(req,timeout=45) as response:
@@ -109,6 +109,9 @@ def batch(a):
             r=json.loads(line)
             if r["plan_sha256"]!=digest:raise ValueError("checkpoint mismatch")
             old[(r["code"],r["metric"],r["query"])]=r
+    completed=sum(r.get("status")=="ok" for r in old.values())
+    expected=4*len(p["rows"][a.shard::a.shards])
+    print(json.dumps({"shard":a.shard,"restored_ok":completed,"expected_queries":expected}),flush=True)
     n=errors=0
     with path.open("a",encoding="utf-8") as f:
         for row in p["rows"][a.shard::a.shards]:
@@ -120,6 +123,9 @@ def batch(a):
                         "query":q,"retrieved_at":dt.datetime.now(dt.timezone.utc).isoformat(),**r}
                 f.write(json.dumps(record,ensure_ascii=False)+"\n");f.flush();n+=1
                 errors+=r["status"]!="ok"
+                completed+=r["status"]=="ok"
+                if n%20==0:
+                    print(json.dumps({"shard":a.shard,"ok_queries":completed,"expected_queries":expected,"new_queries":n}),flush=True)
                 if r["status"]=="rate_or_access_stop":
                     print(json.dumps({"shard":a.shard,"new_queries":n,"stop":r}))
                     return 2
