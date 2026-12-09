@@ -79,7 +79,18 @@ jobs:
         run: |
           set -euo pipefail
           git add -- .gitattributes migration/evidence src/icd_archived_review.py
-          git diff --cached --check
+          git diff --cached --check -- .gitattributes src/icd_archived_review.py
+          # Archived bytes are intentionally immutable, including CRLF and original whitespace.
+          python - <<'PY'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          m=json.loads(Path('migration/evidence/manifest.json').read_text())
+          for row in m['files']:
+              if row['imported']:
+                  blob=subprocess.check_output(['git','show',':migration/evidence/'+row['path']])
+                  assert hashlib.sha256(blob).hexdigest()==row['sha256'],row['path']
+          print('INDEX_HASH_PASS',sum(x['imported'] for x in m['files']))
+          PY
           git commit -m "Export archived ICD research evidence with source checksums"
           git push origin HEAD:refs/heads/migration/icd-evidence-export-20261210
           git rev-parse HEAD
