@@ -6,7 +6,7 @@ on:
       - 'src/icd_precision_screen.py'
       - '.github/workflows/icd-baseline-followup.yml'
   workflow_run:
-    workflows: [ICD full inventory baseline]
+    workflows: [ICD full inventory baseline, ICD baseline recovery]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -34,7 +34,7 @@ jobs:
       - run: python src/icd_precision_screen.py selftest
   plan:
     needs: tests
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.id == 48265583773)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && ((github.event.workflow_run.name == 'ICD full inventory baseline' && github.event.workflow_run.event == 'push' && github.event.workflow_run.id == 48265583773) || (github.event.workflow_run.name == 'ICD baseline recovery' && github.event.workflow_run.event != 'pull_request')))
     runs-on: ubuntu-latest
     env:
       BASELINE_RUN: ${{ github.event.workflow_run.id || inputs.baseline_run }}
@@ -45,7 +45,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASELINE_RUN" | jq -e '.name == "ICD full inventory baseline" and .conclusion == "success" and .head_branch == "main"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASELINE_RUN" | jq -e '(.name == "ICD full inventory baseline" or .name == "ICD baseline recovery") and .conclusion == "success" and .head_branch == "main"'
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ONTOLOGY_RUN" | jq -e '.name == "ICD ontology crosswalk" and .conclusion == "success" and .head_branch == "feature/icd-ontology-gap-review-20261209" and .head_sha == "c580b13c5658cd78acca72f407170da651c41927"'
       - uses: actions/download-artifact@v4
         with:
