@@ -1,0 +1,34 @@
+name: ICD literature review planning
+on:
+  pull_request:
+    paths: ['src/icd_literature_evidence.py','.github/workflows/icd-literature-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_literature_evidence.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-question-results
+          run-id: 48262035004
+          github-token: ${{ github.token }}
+          path: input
+      - run: python src/icd_literature_evidence.py --counts input/question_counts.csv --output results
+      - run: |
+          python - <<'PY'
+          import json
+          p=json.load(open("results/literature_review_plan.json"))
+          assert len(p)==144
+          assert len({(r["code"],r["question"]) for r in p})==144
+          assert sum(len(r["queries"]) for r in p)==288
+          assert all(r["overlapping_prior_study"] is None for r in p)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icd-literature-review-plan
+          path: results/
