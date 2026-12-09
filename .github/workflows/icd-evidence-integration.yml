@@ -1,0 +1,54 @@
+name: ICD evidence integration
+on:
+  pull_request:
+    paths:
+      - 'src/icd_evidence_integration.py'
+      - '.github/workflows/icd-evidence-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_evidence_integration.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-question-results
+          run-id: 48262035004
+          github-token: ${{ github.token }}
+          path: input/questions
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-abstract-review-pilot
+          run-id: 48296872962
+          github-token: ${{ github.token }}
+          path: input/literature
+      - uses: actions/download-artifact@v4
+        with:
+          name: icd-public-data-evidence
+          run-id: 48296062006
+          github-token: ${{ github.token }}
+          path: input/public
+      - name: Integrate archived evidence without promoting unverified candidates
+        run: |
+          python src/icd_evidence_integration.py --counts input/questions/question_counts.csv --literature input/literature/abstract_review.json --gwas input/public/gwas_disease_feasibility.csv --geo input/public/geo_pilot.json --targets input/public/opentargets_pilot.json --pqtl input/public/pqtl_source_registry.json --output results
+          python - <<'PY'
+          import json
+          r=json.load(open('results/integrated_review.json'))
+          s=r['summary']
+          assert s['candidates']==144
+          assert s['literature_screened']==3
+          assert s['dataset_roles']>144
+          assert s['with_dataset_metadata']>0
+          assert s['review_ready']==s['verified_dataset_access']==s['validated_novelty_claims']==0
+          assert all(p['status']=='hold' for p in r['review_packets'])
+          assert all(v['status']=='loaded' for k,v in r['source_provenance'].items() if k!='gaps')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icd-integrated-review
+          path: results/
