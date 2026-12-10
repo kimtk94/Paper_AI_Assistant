@@ -1,0 +1,23 @@
+name: ICD study design and gap validation
+on:
+  pull_request:
+    paths: ['src/icd_study_design.py','src/icd_design_gap.py','src/icd_joint_design_gap.py','src/icd_design_extract.py','.github/workflows/icd-design.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python src/icd_study_design.py --selftest
+      - run: python src/icd_design_gap.py
+      - run: python src/icd_joint_design_gap.py
+      - run: python src/icd_design_extract.py
+      - run: |
+          mkdir -p results
+          python src/icd_study_design.py --output results/design_registry.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icd-study-design-registry
+          path: results/
